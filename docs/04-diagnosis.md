@@ -3,7 +3,9 @@
 The airbag module of the BMW Z3 answers a diagnosis tool on one wire. This page covers its commands, its status bytes and its fault codes. The manual of the module is [Airbag module](01-overview.md).
 
 > [!CAUTION]
-> The module fires airbags and belt tensioners. Never send the commands `07`, `09`, `0F`, `32` or `81`. They write its memory or stop its normal work. Command `32` needs no login and opens a factory mode that can switch the outputs.
+> The module fires airbags and belt tensioners.
+> - Never send a write command (`07`, `09`, `0F`, `81`) to a module.
+> - The module has an **undocumented factory/programming mode** on the diagnosis line. It needs no login and no unlock, it stops crash monitoring, and it can rewrite protected memory and drive the outputs. **Do not try to enter it, and do not send a module unknown commands or raw text**, above all one fitted in a car. Where it leads is not yet mapped.
 
 Addresses and command numbers are hexadecimal. "Certain" means read from the code. "Likely" means inferred. `A7.2` is bit 2 of RAM byte `00A7`.
 
@@ -69,16 +71,15 @@ An unknown command gets status `FF`. Login is command `90` with `FF FF`; there i
 | `0B` | `STATUS_LESEN` | No | 16 bytes of fault bits and the seat and buckle state | No |
 | `0E` | `VERRIEGELUNG_LESEN` | No | Reads the lock, `0DE2`-`0DE4` | No |
 | `0F` | `VERRIEGELUNG_SCHREIBEN` | Yes | **Sets the lock.** Refused when it is set | Yes |
-| `32` | None | No | **Stops normal work and opens the factory mode** | Counter |
 | `80` | None | Yes | Reads crash record 1 to 3 | No |
 | `81` | None | Yes | **Erases and writes the three crash records.** Refused when the lock is set | Yes |
 | `90` | `SG_LOGIN` | - | Login | No |
 | `9E` | `DIAGNOSE_ERHALTEN` | No | Keeps the session | No |
 | `9F` | `DIAGNOSE_ENDE` | No | Ends session and login | No |
 
-- **Factory mode.** `32` opens the end-of-line programming mode. It stops the crash monitoring and puts the outputs under software control. Never enter it on a module that is fitted in a car or has anything connected to its outputs. How the mode is used is left out of this copy.
+- **Factory mode.** The module has an undocumented factory/programming mode on the diagnosis line. It needs no login, it stops crash monitoring, and it can rewrite protected memory and drive the outputs. Do not try to enter it, and do not send a module unknown commands or raw text. The details are left out of this copy on purpose, and where it leads is not yet mapped.
 - **The lock.** It is set on this car (`00 00 00`). It protects the crash records and itself. It does not protect coding, calibration or faults. No command removes it.
-- Only the crash calculation starts the fire program. No other command than `32` leads to the outputs.
+- In normal operation only the crash calculation reaches the firing outputs. The factory mode above is the exception.
 
 ## Compared with INPA
 

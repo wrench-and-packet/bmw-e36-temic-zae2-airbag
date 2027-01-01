@@ -3,7 +3,9 @@
 The airbag module of the BMW Z3 measures a crash, decides if it is hard enough, and fires the belt tensioners and the airbags. It decides alone: no speed signal was found in its code. This manual explains how it works. It comes from the program and the memory that were read out of this car. "This car" is the one car that was studied: a European Z3 of model year 1998 with the four-cylinder engine.
 
 > [!CAUTION]
-> The module fires airbags and belt tensioners. Never send the commands `07`, `09`, `0F`, `32` or `81`. They write its memory or stop its normal work. Command `32` needs no login and opens a factory mode that can switch the outputs.
+> The module fires airbags and belt tensioners.
+> - Never send a write command (`07`, `09`, `0F`, `81`) to a module.
+> - The module has an **undocumented factory/programming mode** on the diagnosis line. It needs no login and no unlock, it stops crash monitoring, and it can rewrite protected memory and drive the outputs. **Do not try to enter it, and do not send a module unknown commands or raw text**, above all one fitted in a car. Where it leads is not yet mapped.
 
 | Item | Value |
 |---|---|
