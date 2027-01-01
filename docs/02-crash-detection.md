@@ -81,11 +81,11 @@ The firmware runs these steps every 1 ms.
 | Step | What the firmware does | Address |
 |---|---|---|
 | 1. Read | Takes the mean of two samples per channel. Applies zero point and gain from the calibration, a limit of ±80 and a dead band (small values count as zero) | ADC (analog-to-digital converter) `1031`, `1032` |
-| 2. Axes | Uses the sum and the difference of the two channels as two axes | - |
+| 2. Axes | Uses the sum and the difference of the two channels as two axes. The sum for `A8` is taken before the dead band | - |
 | 3. Window | Adds the last N ms per channel. Keeps the larger and the smaller one | `0086`, `0088`. Larger `008A`, smaller `008C` |
 | 4. Delta-v integral | Per channel: adds the new sample, takes the limited old sample out, adds the bias (a small correction, see below) | `0094`, `0096`. Larger `0098` |
-| 5. Strength | Sorts the mean acceleration of the larger channel (2 samples) into a bin (a range class) | `B3EB`-`B42C`, jump table `BE2A` |
-| 6. Phase | Changes from 0 to 1 when the severity time `009F` reaches T1 while the integral is above the threshold | `0069`, `BD8E`-`BDD5` |
+| 5. Strength | Sorts the larger of the two mean accelerations (4 samples; 2 samples while `A4.0` is set) into a bin (a range class). The firmware does this before step 4 | `B3EB`-`B42C`, jump table `BE2A` |
+| 6. Phase | Changes from 0 to 1 when the integral is above the threshold and the severity time `009F` has reached T1. Goes back to 0 when the integral is above the threshold with a severity time below T1, or when the crash is quiet (both windows within +-48). The firmware sets it in step 8 | `0069`, `BD8E`-`BDD5` |
 | 7. Threshold | Sets the threshold for this ms | `0200`, `BCF5`-`BD44` |
 | 8. Compare | Compares the larger integral with the threshold | - |
 
@@ -103,8 +103,9 @@ The base threshold is at offset 19-20 of the crash parameter set.
 |---|---|
 | Normal | 2 x the base value |
 | The fast path (a shortcut for high, equal channels) is active (`A2.6`) | 1 x |
-| The integral is at least half the base value, and the smaller window is not too low (`A2.4`) | 1 x |
-| Phase 0, and the 24 ms sum is low | Half the value is added |
+| The channels are not clearly unequal, the integral is at least half the base value, and the smaller window is not too low (`A2.4`) | 1 x |
+| The channels are clearly unequal (`A3.2`), `A2.4` is set and the smaller window is above 50 | 1 x |
+| Phase 0, and the 24 ms sum is below offset 37 (`A4.1`) | Half the base value is added, also to the 1 x value |
 
 In a normal crash pulse the 1 x value applies from an integral of 77 on. See [Crash curves](#crash-curves).
 
@@ -114,144 +115,229 @@ The bias is a small value that the firmware adds to the integral in each ms. Thr
 
 | Table | Used when |
 |---|---|
-| A | The channels are equal |
-| B | The channels are not equal |
+| A | The channels are equal (`A3.0`) |
+| B | The channels are neither equal nor clearly unequal (`A3.1`) |
 | C, added | The crash is steady. All three must be true: the change of acceleration is below 1, 2, 4, 8, 12, 16 (bins 0 to 5), the larger window is above offset 31, and `A8` is between offsets 37 and 38 |
 
 | Exception | Bias |
 |---|---|
 | The change of acceleration is above 12, 12, 24, 32, 40 (bins 0 to 4) | None |
-| The channels differ by more than offset 36 | Offset 6 or 7, not the tables |
+| The channels are clearly unequal (`A3.2`): the windows differ by offset 36 or more | Offset 6 or 7, not the tables |
+| The recoil flag `A2.0` is set | None |
+| Strength bin 6 (negative mean acceleration) | None |
+| Bins 4 and 5, and the larger window is above offset 21 | None |
 | Phase 0, positive value of A or B, bins 0 to 2 | 0 (`A4.0`, `A4.4`), a quarter (`A4.1`) or a half (`A4.2`) |
-| Phase 0, positive value of A or B, any bin, `A8` below -100 (`B5B4`) | 0 |
+| Phase 0, positive value of A or B, `A8` below -100 (`B5B4`): in bins 3 to 5 always, in bins 0 to 2 only when no rule of the row above applies | 0 |
 
 ### The calculation as pseudocode
 
 ```
-every 1 ms:
+every 1 ms:                                # AEBA-BE27
     # p[n] = crash parameter at offset n, unpacked value
-    # phase, bin: how the bias in step 4 is timed against steps 5 and 6 is
-    #   not described here
+    # step numbers = the table above. Order = the firmware: 5 runs before 4
+    # phase is set in step 8 (and reset in 4e), so a change made in step 8
+    #   acts from the next ms on
+    # >> n = shift right by n bits, rounds down
+    # mean / 2 and / 4 also round down
 
-    # 1. read and condition
+    # 1. read and condition                             (AEBA-AF37)
     for each channel:
-        raw = mean of 2 ADC samples
-        a   = (raw - zero) * gain / 128        # zero, gain: calibration
+        raw = mean of 2 ADC samples        # one from this tick, one that the
+                                           # routine took in the ms before
+        raw = clamp(raw, 10, 245)
+        a   = (raw - zero) * gain / 128    # rounded; zero, gain: calibration
         a   = clamp(a, -80, +80)
-        a   = dead_band(a, p[35])              # abs(a) <= p[35]: 0
-                                               # else abs(a) - p[35] + p[35]/2
-                                               # sign: not described here
     -> a1, a2
 
-    # 2. axes
-    axis_sum  = a1 + a2
-    axis_diff = a1 - a2
-    # how the axes feed the windows and integrals: not described here
-    if abs(a1 + a2) > p[13]:  A8 integrates            # longitudinal velocity
-        # what exactly is added to A8: not described here
-    else:                     A8 moves back to 0 by p[14]
-    if abs(A8) > p[41]:  AA integrates A8/4            # displacement
-    # AA moves back to 0 by p[15] per ms (condition: not described here)
+    # 2. axes, before the dead band                     (AF3A-B008)
+    axis_sum = a1 + a2
+    if abs(axis_sum) > p[13]:
+        A8 = clamp(A8 + axis_sum, -6000, +6000)         # longitudinal velocity
+    else:
+        A8 moves to 0 by p[14], stops at 0
+    slow_avg = F >> 6                      # F = filter store, RAM 01F7
+    F = F - slow_avg + axis_sum            # time constant 64 ms
+    if abs(A8) > p[41]:
+        AA = AA + (A8 >> 2), limited to 16 bits         # displacement
+    else:
+        AA moves to 0 by p[15], stops at 0
 
-    # 3. window over the last p[3] ms
-    win1 = sum of a1 over the last p[3] ms
-    win2 = sum of a2 over the last p[3] ms
+    # dead band, per channel, keeps the sign            (B037, B0A8)
+    if abs(a) <= p[35]:  a = 0
+    else:                a = sign(a) * (abs(a) - p[35] + p[35]/2)
+    # all later steps use a1, a2 after the dead band
+
+    # 3. windows and flags                              (B00B-B3E8)
+    win1 = sum of the last p[3] samples of a1
+    win2 = sum of the last p[3] samples of a2
+    old1, old2 = the samples that just left these windows (p[3] ms old)
     win_hi = larger(win1, win2)
     win_lo = smaller(win1, win2)
+    diff   = abs(win1 - win2)
+    diff10 = sum of min(diff/4, 255) over the last 10 ms
+    sum24  = sum of (a1 + a2) over the last 24 ms       # RAM 0090
+    side24 = sum of (a1 - a2) over the last 24 ms       # RAM 0092
 
-    A3.0 = abs(win1 - win2) < p[26]                    # channels equal
-    A3.2 = abs(win1 - win2) >= p[36]                   # clearly unequal
-                                                       # (5000 on the fast path)
-    A2.4 = win_lo > p[39]            # fast path: minus the main threshold
-    A2.6 = (win1 > p[25]) and (win2 > p[25]) and (abs(win1 - win2) < p[26])
-    A2.7 = 2-sample means of the channels differ by less than p[34]
-    # sum24 = the "24 ms sum"; what it adds up: not described here
     A4.0 = sum24 < p[37] - p[18]
-    A4.1 = sum24 < p[37]
-    A4.2 = p[37] <= sum24 <= p[37] + p[17]   # end points: not described here
+    A4.1 = sum24 < p[37]                                # "sum24 is low"
+    A4.2 = sum24 < p[37] + p[17]           # so A4.1 always sets A4.2 too
     A4.3 = A8 >= p[37]
-    A4.4 = A8 > p[38]
+    A4.4 = A8 > p[38]                      # tested only when A4.3 is set
+    A4.5 = A8 < -100                       # tested only when A4.3 is clear
 
-    # 4. delta-v integral per channel
-    for each channel i:
-        old = old sample that leaves the integral  # which one: not described here
-        hi  = p[8] if phase == 0 else p[9]     # in phase 0 only when A4.1
-        lo  = p[10] if phase == 0 else p[11]   # not when A2.6
-        old = limit old to lo .. hi
-        int_i = int_i + a_i - old
-        # if both leaving old samples are below p[62], nothing is taken out
-        # a mean below p[62] also sets recoil flag A2.0 (which mean: not
-        #   described here); A2.0 is cleared after p[64] ms
+    A2.1 = win_hi < 48 and win_lo > -48                 # quiet
+    A2.4 = win_hi >= 0 and win_lo > low_limit  # low_limit: from the ms before
+    A2.5 = win_hi < -80
 
-        bias = bias_for(i)                     # see below
-        int_i = int_i + bias
+    if A4.0:    # little deceleration in the last 24 ms
+        mean_i   = mean of the last 2 samples of channel i
+        change_i = abs(a_i - mean_i)
+    else:
+        mean_i   = mean of the last 4 samples of channel i
+        change_i = abs(mean of the last 2 samples - mean_i)
+    mean_hi = larger(mean_1, mean_2)
+    mean_lo = smaller(mean_1, mean_2)
+    change  = larger(change_1, change_2)
 
-        if bin in (0, 1):                      # also 0-3 while 9E = 4
-                                               # (9E: not described here)
-            bleed off part of (int_i - window) above p[32 + phase]
-            # speed: shift right by (p[61] for this phase) - 1
-        if both channels agree (A2.7) and phase == 0
-                and bin in (3, 4, 5) and int_i >= win_hi:
-            int_i = int_i + p[12]
-        if phase == 1 and channel window i > p[40]:
-            int_i = channel window i
-        # order of the rules in step 4: not described here
-    integral = larger(int1, int2)
+    # fast path
+    if win_lo > p[25] and diff < p[26]:
+        A2.6 = 1;  A2.7 = (mean_hi - mean_lo < p[34])
+    else:
+        A2.7 = 0
+        A2.6 stays 1 only if it was 1 and A2.4 and win_hi >= p[25]
+    low_limit     = -base if A2.6 else p[39]            # for the next ms
+    unequal_limit = 5000  if A2.6 else p[36]            # for this ms
 
-    # bias_for(i):
-    #   change = change of acceleration          # formula: not described here
-    #   if change > (12, 12, 24, 32, 40)[bin] for bin 0..4:  bias = 0
-    #   else if channels differ by more than p[36]:
-    #       offsets 6 / 7 instead of the tables (p[6]: A2.4 clear,
-    #       p[7]: A2.4 set): a positive sample is subtracted again after
-    #       a right shift of abs(v) - 1; 0 = off
-    #   else:
-    #       # order of the exceptions and rules here: not described here
-    #       bias = table A[bin][phase] if channels equal else B[bin][phase]
-    #       # which "equal" flag picks A or B: not described here
-    #       if phase == 0 and bias > 0 and bin in (0, 1, 2):
-    #           bias = 0 (A4.0, A4.4), bias/4 (A4.1) or bias/2 (A4.2)
-    #           # priority when several flags are set: not described here
-    #       if phase == 0 and bias > 0 and A8 < -100:  bias = 0
-    #       if change < (1, 2, 4, 8, 12, 16)[bin] for bin 0..5
-    #               and win_hi > p[31] and p[37] <= A8 <= p[38]:
-    #           bias = bias + table C[bin][phase]
-    #       if bin in (4, 5) and win_hi > p[21]:  bias = 0
-    #       # bin 6: not described here
+    # recoil flag
+    if A2.5:
+        if not A2.0 and mean_hi < p[62]:  A2.0 = 1, recoil_time = 0
+    else if A2.0:
+        recoil_time = recoil_time + 1
+        if recoil_time == p[64]:  A2.0 = 0
 
-    # 5. strength bin
-    m = 2-sample mean acceleration of the larger channel
-    bin = 6 if m < 0, else 0 (0-5), 1 (6-11), 2 (12-17),
+    # 5. strength bin                                   (B3EB-B42C)
+    bin = 6 if mean_hi < 0, else 0 (0-5), 1 (6-11), 2 (12-17),
           3 (18-23), 4 (24-31), 5 (32 and up)
 
-    # 6. severity time and phase
-    if (a window or integral > p[27]) and mean acceleration >= 2:
-        sev_time = sev_time + 1
+    # channel state: exactly one of three flags         (B42F-B472)
+    if diff < p[26]:
+        state = equal if diff10 <= 100 else between
     else:
-        sev_time = sev_time - 1        # floor: not described here
-    if sev_time >= p[4] and integral > threshold:
-        phase = 1
-    # return to phase 0: not described here
+        state = clearly_unequal if diff >= unequal_limit else between
+    if state == equal and diff10 > 50 and not A4.0 and not A4.4:
+        state = between
+    # A3.0 = equal, A3.1 = between, A3.2 = clearly unequal
 
-    # 7. threshold for this ms
-    if A2.6 or (integral >= base / 2 and A2.4):
+    # 4. delta-v integral per channel
+    # 4a. bias, normally the same value for both channels   (B475-BAEA)
+    bias1 = bias2 = 0
+    if A3.2:
+        n = p[7] if A2.4 else p[6]
+        if n != 0 and not (A2.4 and A2.6):
+            for each channel i with a_i > 0:
+                bias_i = -(a_i >> (abs(n) - 1))
+    else if bin == 6:                      # no bias
+        if mean_lo > -36:  bin = 0         # only opens the bleed in 4e
+    else if A2.0:
+        no bias
+    else if change > (12, 12, 24, 32, 40)[bin] for bin 0..4:
+        no bias
+    else if bin in (4, 5) and win_hi > p[21]:
+        no bias
+    else:
+        b = table A[bin][phase] if A3.0 else table B[bin][phase]
+        if phase == 0 and b > 0:           # the first match wins
+            if   bin <= 2 and (A4.4 or A4.0):  b = 0
+            elif bin <= 2 and A4.1:            b = b / 4
+            elif bin <= 2 and A4.2:            b = b / 2
+            elif A4.5:                         b = 0
+        if bin in (3, 4, 5) and A3.0 and A2.7 and phase == 0
+                and integral >= win_hi:    # both from the ms before
+            b = b + p[12]
+        if change < (1, 2, 4, 8, 12, 16)[bin] and win_hi > p[31]
+                and p[37] <= A8 <= p[38]:  # A4.3 set, A4.4 clear
+            b = b + table C[bin][phase]
+        bias1 = bias2 = b
+
+    # 4b. limit the samples that leave                  (BAED-BB61)
+    if old1 < p[62] and old2 < p[62]:
+        old1 = old2 = 0                    # nothing is taken out
+    else for each channel i:
+        if old_i > p[8 + phase]:
+            if phase == 1 or A4.1:  old_i = p[8 + phase]
+        else if old_i < p[10 + phase] and not A2.6:
+            old_i = p[10 + phase]
+
+    # 4c. add up                                        (BB64-BB7F)
+    int_i = int_i + a_i - old_i + bias_i
+
+    # 4d. floor, 4e. bleed                              (BB92-BC6B)
+    if A3.2:
+        int_i = larger(int_i, -1000)       # and no bleed
+    else if bin < bin_limit:               # RAM 009E: 2, or 4 (see 7b)
+        for each channel i:
+            if int_i < 0:
+                int_i moves to 0 by 10 (by 5 when A2.5), stops at 0
+            else if A2.1:                  # quiet
+                phase = 0                  # the crash is over
+                if not A2.0:
+                    int_i moves towards win_i by
+                        abs(int_i - win_i) >> (p[61, phase 0] - 1)
+                    int_i = larger(int_i, 0)
+            else if int_i - win_i > p[32 + phase]:
+                int_i = int_i - ((int_i - win_i - p[32 + phase])
+                                 >> (p[61, this phase] - 1))
+                int_i = larger(int_i, 0)
+
+    # 4f. the signs must fit                            (BC6E-BCAF)
+    if win_i < 0 and int_i > 0:               int_i = 0
+    if win_i > 0 and int_i < 0 and not A2.0:  int_i = 0
+
+    integral = larger(int1, int2)                       # RAM 0098
+    A7.7 = integral >= 125                              # algorithm wake-up
+
+    # 6. severity time                                  (BCCF-BCF2)
+    if win_hi > p[27] or integral > p[27]:
+        if mean_hi >= 2:  sev_time = sev_time + 1       # else it holds
+    else:
+        sev_time = sev_time - 1, stops at 0
+
+    # 7. threshold for this ms                          (BCF5-BD44)
+    if A2.6:
         threshold = base
+    else if A3.2:
+        threshold = base if A2.4 and win_lo > 50 else 2 * base
     else:
-        threshold = 2 * base
-    if phase == 0 and sum24 is low:    # "low": not described here
-        threshold = threshold + base / 2
+        threshold = base if A2.4 and integral >= base/2 else 2 * base
+    if phase == 0 and A4.1:
+        threshold = threshold + base/2                  # also on the fast path
 
-    # 8. compare
-    extra = p[28] if sev_time < p[4]
-            else p[29] if sev_time < p[5]
-            else p[30]
-    if integral >= 125:                      algorithm wake-up
-    if integral + p[16] > threshold:         level 1
-    if integral > threshold:                 level 2
-    if integral > threshold + extra:         level 3
+    # 7b. upper limit for the integral in phase 1       (BD47-BD77)
+    if phase == 1 and win_hi > p[40] and integral > win_hi:
+        integral = win_hi;  int1 = win1;  int2 = win2
+        bin_limit = 4                      # next ms: bleed in bins 0-3
+    else:
+        bin_limit = 2
+
+    # 8. compare, and set the phase                     (BD7A-BDEA)
+    if integral + p[16] > threshold:       level 1 (A7.2, also sets A7.7)
+    if integral > threshold:
+        level 2 (A7.0)
+        if   sev_time < p[4]:  phase = 0;  extra = p[28]
+        elif sev_time < p[5]:  phase = 1;  extra = p[29]
+        else:                  phase = 1;  extra = p[30]
+        if integral > threshold + extra:   level 3 (A7.1)
+    # when the integral is not above the threshold, phase stays as it is
+    # A7.0 to A7.3 and A7.6 stay set. This routine never clears them
+
+    # rear impact and side detection                    (BDED-BE24)
+    if slow_avg < p[65]:    rear_timer = p[67]
+    else if rear_timer > 0: rear_timer = rear_timer - 1
+    if rear_timer > 0 and AA < p[23]:      A7.3, also A7.7
+    if abs(side24) > p[42]:                A7.6, also A7.7
 ```
 
-The pseudocode is a reading aid. It is built from the tables on this page and was not compared line by line with the firmware. A comment marks each gap. The emulator runs the real routine (`AEBA`), and the tables are the reference.
+The pseudocode was read from the firmware. A PC program with the same logic was compared with the emulator, which runs the real routine (`AEBA`): 480 random double pulses, 131,211 ms, no difference. The code runs step 5 before step 4 and sets the phase in step 8, so the block follows that order. The names quiet, recoil and between are descriptions of what the flags do, not names from BMW.
 
 ## Crash settings
 
@@ -306,28 +392,28 @@ Value = after unpacking, decimal. E36 = BMW set e36_15ms. ROM = default at `F6D0
 | 14 | 0E78 / 0EC8 | 000D | 0F | 15 | 5 | 5 | AF7A AF87 | otherwise A8 runs back to 0 by this much per ms | certain |
 | 15 | 0E79 / 0EC9 | 000E | 64 | 100 | 50 | 50 | AFEF AFFC | displacement AA runs back to 0 by this much per ms | certain |
 | 16 | 0E7A / 0ECA | 000F | 08 | 8 | 10 | 30 | BD7D | head start of the belt-tensioner level: level 1 = threshold minus this | certain |
-| 17 | 0E7B / 0ECB | 0010 | 96 | 150 | 120 | 60 | B136 | A4.2 set when the 24 ms sum is between offset 37 and (offset 37 + this) | certain |
+| 17 | 0E7B / 0ECB | 0010 | 96 | 150 | 120 | 60 | B136 | A4.2 set when the 24 ms sum is below (offset 37 + this), so also whenever A4.1 is set | certain |
 | 18 | 0E7C / 0ECC | 0011 | 32 | 50 | 60 | 60 | B124 | A4.0 set when the 24 ms sum is more than this below offset 37 | certain |
 | 19-20 | 0E7D / 0ECD | 0012 | 00 9A | 154 | 200 | 240 | AE96 B39B BCF9 BD12 BD27 | MAIN THRESHOLD on the velocity-change integral. Stored derived values: 01F2 = 2x (used by default), 01F0 = x/2 | certain |
 | 21-22 | 0E7F / 0ECF | 0014 | 00 C8 | 200 | 225 | 240 | B8FD B9F8 | bins 4 and 5: no bias when the larger channel window is above this | certain |
 | 23-24 | 0E81 / 0ED1 | 0016 | CD 38 | -13000 | -12000 | -14000 | BE0B | rear impact: displacement AA below this (signed) | certain use; "rear" likely |
-| 25 | 0E83 / 0ED3 | 0018 | 7E | 126 | 55 | 60 | B354 B388 | fast path A2.6: BOTH channel windows above this and equal within offset 26; then the threshold is offset 19-20 without doubling | certain |
+| 25 | 0E83 / 0ED3 | 0018 | 7E | 126 | 55 | 60 | B354 B388 | fast path A2.6: BOTH channel windows above this and equal within offset 26; then the threshold is offset 19-20 without doubling. Once set it holds while A2.4 is set and the larger window is at or above this | certain |
 | 26 | 0E84 / 0ED4 | 001A | 23 | 35 | 80 | 70 | B333 | channels count as equal (A3.0) when abs(window1 - window2) is below this | certain |
-| 27 | 0E85 / 0ED5 | 001C | 28 | 40 | 46 | 60 | BCCF | severity-time 9F counts up 1 per ms while a window or the integral is above this and mean acceleration >= 2, else down | certain |
+| 27 | 0E85 / 0ED5 | 001C | 28 | 40 | 46 | 60 | BCCF | severity-time 9F counts up 1 per ms while the larger window or the integral is above this and the mean acceleration is >= 2 (below 2 it holds); it counts down to 0 while both are at or below this | certain |
 | 28 | 0E86 / 0ED6 | 001E | 04 | 4 | 5 | 10 | BDB4 | high threshold = threshold + this (9F < T1) | certain |
 | 29 | 0E87 / 0ED7 | 0020 | 2C | 44 | 50 | 40 | BDCA | high threshold = threshold + this (T1 <= 9F < T2) | certain |
 | 30 | 0E88 / 0ED8 | 0022 | 82 | 130 | 120 | 180 | BDDB | high threshold = threshold + this (9F >= T2) | certain |
 | 31 | 0E89 / 0ED9 | 0024 | 32 | 50 | 55 | 50 | B61C B6F5 B7CE B8C9 B9CD BAC8 | bias table C acts only when the larger channel window is above this | certain |
-| 32 / 33 | 0E8A / 0EDA | 0026 / 0028 | 8C 78 | 140 / 120 | 100 / 100 | 120 / 160 | BC4C BC52 (index 2 x phase) | bins 0 and 1 (0-3 while 9E = 4): part of (integral - window) above this is bled off | certain |
-| 34 | 0E8C / 0EDC | 002A | 02 | 2 | 0 | 4 | B367 | channels agree (A2.7) when their 2-sample means differ less than this | certain |
+| 32 / 33 | 0E8A / 0EDA | 0026 / 0028 | 8C 78 | 140 / 120 | 100 / 100 | 120 / 160 | BC4C BC52 (index 2 x phase) | bins 0 and 1 (0-3 while 9E = 4; bin 6 counts as bin 0 when the smaller mean is above -36): part of (integral - window) above this is bled off | certain |
+| 34 | 0E8C / 0EDC | 002A | 02 | 2 | 0 | 4 | B367 | channels agree (A2.7) when their mean accelerations (4 samples; 2 while A4.0 is set) differ less than this; tested only on the fast path | certain |
 | 35 | 0E8D / 0EDD | 002C | 03 | 3 | 4 | 6 | B03C B046 B0AD B0B7 AEA7 | dead band per channel: abs(a) <= this counts as 0; above it the result is abs(a) - this + this/2 (half in 0065) | certain |
 | 36 | 0E8E / 0EDE | 002E | 64 | 200 | 200 | 140 | B3AF | channels clearly unequal (A3.2) when abs(window1 - window2) reaches this (5000 on the fast path) | certain |
 | 37 | 0E8F / 0EDF | 0030 | 4B | 150 | 100 | 200 | B11C B133 B143 | reference for the 24 ms sum (A4.1 below it) and for A8 (A4.3 at or above it) | certain |
 | 38 | 0E90 / 0EE0 | 0032 | F0 | 480 | 510 | 500 | B14C | A8 above this sets A4.4: bias tables C off, A and B to 0 in bins 0-2 | certain |
 | 39 | 0E91 / 0EE1 | 0034 | E2 | -60 | -60 | -60 | B3A9 | A2.4 set when the smaller channel window is above this (fast path: minus the main threshold) | certain |
-| 40 | 0E92 / 0EE2 | 0036 | 96 | 600 | 272 | 272 | BD53 | phase 1: a channel window above this replaces the integral | certain |
+| 40 | 0E92 / 0EE2 | 0036 | 96 | 600 | 272 | 272 | BD53 | phase 1: when the larger window is above this and the integral is above that window, both integrals are pulled down to their windows | certain |
 | 41 | 0E93 / 0EE3 | 0038 | 17 | 92 | 160 | 160 | AFB5 AFBD | displacement AA integrates A8/4 only when abs(A8) is above this | certain |
-| 42 | 0E94 / 0EE4 | 003A | 6E | 440 | 260 | 440 | BE1E | side detection: abs(sum of a1-a2 over 24 ms) above this sets A7.6; no code reads A7.6 | certain |
+| 42 | 0E94 / 0EE4 | 003A | 6E | 440 | 260 | 440 | BE1E | side detection: abs(sum of a1-a2 over 24 ms) above this sets A7.6 and the wake-up bit A7.7; no code reads A7.6 itself | certain |
 | 43 | 0E95 / 0EE5 | 003C / 003D | C0 | -8 / 0 | -4 / 4 | -12 / 0 | B622 B633 | bias table C, acceleration bin 0, phase 0 / 1 | certain |
 | 44 | 0E96 / 0EE6 | 003E / 003F | C3 | -8 / 6 | -6 / 4 | -12 / 0 | B6FB B70C | bias table C, acceleration bin 1, phase 0 / 1 | certain |
 | 45 | 0E97 / 0EE7 | 0040 / 0041 | 03 | 0 / 6 | 4 / 4 | -8 / 0 | B7D4 B7E5 | bias table C, acceleration bin 2, phase 0 / 1 | certain |
@@ -347,15 +433,15 @@ Value = after unpacking, decimal. E36 = BMW set e36_15ms. ROM = default at `F6D0
 | 59 | 0EA5 / 0EF5 | 005C / 005D | 00 | 0 / 0 | 4 / 8 | 0 / 8 | B981 B9B6 | bias table B, acceleration bin 4, phase 0 / 1 | certain |
 | 60 | 0EA6 / 0EF6 | 005E / 005F | 00 | 0 / 0 | 8 / 12 | 0 / 8 | BA7C BAB1 | bias table B, acceleration bin 5, phase 0 / 1 | certain |
 | 61 | 0EA7 / 0EF7 | 0060 / 0061 | 22 | 2 / 2 | 2 / 2 | 2 / 2 | BC01 BC3D | bleed speed, phase 0 / 1: shift right by (v-1), so 2 = half per ms | certain |
-| 62-63 | 0EA8 / 0EF8 | 0062 | FF FA | -6 | -20 | -6 | AE66 BAED B3C9 | if both leaving old samples are below this nothing is taken out of the integral; a mean below it also sets recoil flag A2.0. 0000 is replaced by -8 | certain |
-| 64 | 0EAA / 0EFA | 0064 | 3C | 60 | 90 | 90 | AE74 B3E3 | time in ms until recoil flag A2.0 is cleared. 0 is replaced by 50 | certain |
+| 62-63 | 0EA8 / 0EF8 | 0062 | FF FA | -6 | -20 | -6 | AE66 BAED B3C9 | if both leaving old samples are below this nothing is taken out of the integral; a mean below it, while the larger window is below -80, also sets recoil flag A2.0. 0000 is replaced by -8 | certain |
+| 64 | 0EAA / 0EFA | 0064 | 3C | 60 | 90 | 90 | AE74 B3E3 | time in ms until recoil flag A2.0 is cleared, counted only while the larger window is at or above -80. 0 is replaced by 50 | certain |
 | 65-66 | 0EAB / 0EFB | 01F9 | FF F7 | -9 | -9 | 0 | BDF0 | rear impact: slow average of a1+a2 (filter constant 64 ms) below this starts the timer | certain use; "rear" likely |
 | 67 | 0EAD / 0EFD | 01FB | 50 | 80 | 80 | 0 | BE00 | rear impact: timer in ms in which the displacement test (offset 23-24) is allowed | certain |
 | 68-77 | 0EAE / 0EFE | - | 00 x10 | 0 | 0 | 0 | only in the checksum | not used; 0 in all sets | certain |
 | 78-79 | 0EB8 / 0F08 | 00AA | 18 A6 | 18A6 | 16B3 | 16C8 | AD4B | checksum: 16-bit sum of offsets 0-77 | certain |
 
 Not in the parameters, fixed in code: 24 ms sum length, limits +-80 and +-6000, algorithm wake-up at 125, bin limits, pulse times.
-Rear impact (`A7.3`) fires nothing in this version: it makes a crash record (a stored log of the event) with `AA` in byte 7 (`E8E5`, `EB9C`) and sends the crash signal (`F411`). Side detection (`A7.6`) has no reader. The car's offset 23-24 is active (-13000); set 140_04 has -32768, which the comparison can almost never reach.
+Rear impact (`A7.3`) fires nothing in this version: it makes a crash record (a stored log of the event) with `AA` in byte 7 (`E8E5`, `EB9C`) and sends the crash signal (`F411`). Side detection (`A7.6`) has no reader, but the same instruction sets the wake-up bit `A7.7`. The car's offset 23-24 is active (-13000); set 140_04 has -32768, which the comparison can almost never reach.
 
 ### How this car's set differs
 

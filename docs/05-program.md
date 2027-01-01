@@ -28,21 +28,21 @@ RAM addresses `0002` to `0064` hold the unpacked crash parameter set; the crash-
 
 ## Interrupt vectors
 
-The vectors (the addresses the processor jumps to on an interrupt, which is an urgent event that pauses its work) are in the standard 68HC11 order. Eight vectors are in use: reset and clock monitor share one entry, and six more have a handler of their own. Every other vector points to a three-byte stub (a tiny jump instruction) that jumps to one common stop routine (`A7CF`), which resets the module.
+The vectors (the addresses the processor jumps to on an interrupt, which is an urgent event that pauses its work) are in the standard 68HC11 order. Eight vectors are in use: reset and clock monitor share one entry, five more do work, and the IRQ handler is empty. Every other vector points to a three-byte stub (a tiny jump instruction) that jumps to one common stop routine (`A7CF`), which resets the module.
 
 | Vector | Source | Points to | Use |
 |---|---|---|---|
 | `FFD6` | Serial port (SCI) | `A73D` | Not described here |
-| `FFDA` | Pulse accumulator edge | `A741` | Used. Purpose not decoded (TBC) |
-| `FFE2` | Timer compare 4 | `A700` | Used. Purpose not decoded (TBC) |
-| `FFE6` | Timer compare 2 | `A4A1` | Used, through RAM pointer `012B`. Purpose not decoded (TBC) |
+| `FFDA` | Pulse accumulator edge, pin `1000.7` | `A741` | Supply-dip guard during start-up. It switches outputs off and measures an ADC channel until the pin is low again. Below 167 of 255 it forces a reset (`A7CF`). Switched off before the main loop starts (`A378`) |
+| `FFE2` | Timer compare 4 | `A700` | The 1 ms tick of the start-up: ms clock `0120`, watchdog pulse on `1006.1`, one step of the EEPROM writer every 10 ms. At the end of start-up the tick moves to timer compare 1 (`A396`-`A3B8`) |
+| `FFE6` | Timer compare 2 | `A4A1` | The task switch, once per ms. The 1 ms task arms it 40 microseconds ahead (150 with a crash trigger). It ends the diagnosis slice, swaps the stack pointer (`012B`, `012D`) back to the main loop and runs the second half of the 1 ms task: crash calculation, trigger check, stack guard |
 | `FFE8` | Timer compare 1 | `A40E` | The 1 ms tick. It jumps through RAM pointer `0129`, which points to the 1 ms task `A413` in normal work |
-| `FFF2` | IRQ pin | `A883`, then `A844` | Used. Purpose not decoded (TBC) |
+| `FFF2` | IRQ pin | `A883`, then `A844` | Does nothing: it returns at once. The pin is likely unused |
 | `FFFC` | Clock monitor | `A002` | The deliberate reset between the start-up stages |
 | `FFFE` | Reset | `A002` | Power-on |
 | All others (`FFD8`, `FFDC`-`FFE0`, `FFE4`, `FFEA`-`FFF0`, `FFF4`-`FFFA`) | SPI, pulse accumulator overflow, timer overflow, timer compare 3 and 5, input captures, RTI, XIRQ, SWI, illegal opcode, COP | Stubs in `A868`-`A88F` | Jump to `A7CF`: stop and reset |
 
-Level: the table is read from the vector bytes and the first instructions of each handler (certain). "In normal work `0129` points to `A413`" is likely.
+Level: the table is read from the vector bytes and the code of each handler (certain). "In normal work `0129` points to `A413`" is likely.
 
 ## The parts of the program
 
@@ -184,7 +184,7 @@ The table lists what the firmware reads and switches. The pins of the connector 
 |---|---|---|---|
 | ADC `1031`, `1032` | In | Accelerometer 1 and 2 | Certain |
 | ADC `1033`, `1034` | In | Measuring lines: supply, buckles, igniters. The output chip selects the source | Certain that they are shared |
-| `1000.7` | In | Supply or energy reserve is good. Start-up waits for it | Likely |
+| `1000.7` | In | High means supply too low (likely). Start-up waits while it is high. In normal work it is polled every 10 ms (`A5C9`): high for 20 ms saves the operating counter, high for about 150 ms stops the module | Use certain, meaning likely |
 | `1006.6` | In | Needed by the tensioners, and by the airbag pulse count. Likely the safing sensor | Use certain, name likely |
 | `1006.7` | In | The accelerometer self-test waits for it, up to 200 ms | Use certain, name unknown |
 | `00B5.0` | In, through a chip | Seat mat signal | Certain |

@@ -14,28 +14,28 @@ offset,eeprom_copy1,eeprom_copy2,ram,value_this_car,value_e36_15ms,value_rom_def
 14,0E78,0EC8,000D,15,5,5,AF7A AF87,otherwise A8 runs back to 0 by this much per ms,certain
 15,0E79,0EC9,000E,100,50,50,AFEF AFFC,displacement AA runs back to 0 by this much per ms,certain
 16,0E7A,0ECA,000F,8,10,30,BD7D,head start of the belt-tensioner level: level 1 = threshold minus this,certain
-17,0E7B,0ECB,0010,150,120,60,B136,A4.2 set when the 24 ms sum is between offset 37 and (offset 37 + this),certain
+17,0E7B,0ECB,0010,150,120,60,B136,"A4.2 set when the 24 ms sum is below (offset 37 + this), so also whenever A4.1 is set",certain
 18,0E7C,0ECC,0011,50,60,60,B124,A4.0 set when the 24 ms sum is more than this below offset 37,certain
 19-20,0E7D,0ECD,0012,154,200,240,AE96 B39B BCF9 BD12 BD27,"MAIN THRESHOLD on the velocity-change integral. Stored derived values: 01F2 = 2x (used by default), 01F0 = x/2",certain
 21-22,0E7F,0ECF,0014,200,225,240,B8FD B9F8,bins 4 and 5: no bias when the larger channel window is above this,certain
 23-24,0E81,0ED1,0016,-13000,-12000,-14000,BE0B,rear impact: displacement AA below this (signed),"certain use; ""rear"" likely"
-25,0E83,0ED3,0018,126,55,60,B354 B388,fast path A2.6: BOTH channel windows above this and equal within offset 26; then the threshold is offset 19-20 without doubling,certain
+25,0E83,0ED3,0018,126,55,60,B354 B388,fast path A2.6: BOTH channel windows above this and equal within offset 26; then the threshold is offset 19-20 without doubling. Once set it holds while A2.4 is set and the larger window is at or above this,certain
 26,0E84,0ED4,001A,35,80,70,B333,channels count as equal (A3.0) when abs(window1 - window2) is below this,certain
-27,0E85,0ED5,001C,40,46,60,BCCF,"severity-time 9F counts up 1 per ms while a window or the integral is above this and mean acceleration >= 2, else down",certain
+27,0E85,0ED5,001C,40,46,60,BCCF,severity-time 9F counts up 1 per ms while the larger window or the integral is above this and the mean acceleration is >= 2 (below 2 it holds); it counts down to 0 while both are at or below this,certain
 28,0E86,0ED6,001E,4,5,10,BDB4,high threshold = threshold + this (9F < T1),certain
 29,0E87,0ED7,0020,44,50,40,BDCA,high threshold = threshold + this (T1 <= 9F < T2),certain
 30,0E88,0ED8,0022,130,120,180,BDDB,high threshold = threshold + this (9F >= T2),certain
 31,0E89,0ED9,0024,50,55,50,B61C B6F5 B7CE B8C9 B9CD BAC8,bias table C acts only when the larger channel window is above this,certain
-32 / 33,0E8A,0EDA,0026 / 0028,140 / 120,100 / 100,120 / 160,BC4C BC52 (index 2 x phase),bins 0 and 1 (0-3 while 9E = 4): part of (integral - window) above this is bled off,certain
-34,0E8C,0EDC,002A,2,0,4,B367,channels agree (A2.7) when their 2-sample means differ less than this,certain
+32 / 33,0E8A,0EDA,0026 / 0028,140 / 120,100 / 100,120 / 160,BC4C BC52 (index 2 x phase),bins 0 and 1 (0-3 while 9E = 4; bin 6 counts as bin 0 when the smaller mean is above -36): part of (integral - window) above this is bled off,certain
+34,0E8C,0EDC,002A,2,0,4,B367,channels agree (A2.7) when their mean accelerations (4 samples; 2 while A4.0 is set) differ less than this; tested only on the fast path,certain
 35,0E8D,0EDD,002C,3,4,6,B03C B046 B0AD B0B7 AEA7,dead band per channel: abs(a) <= this counts as 0; above it the result is abs(a) - this + this/2 (half in 0065),certain
 36,0E8E,0EDE,002E,200,200,140,B3AF,channels clearly unequal (A3.2) when abs(window1 - window2) reaches this (5000 on the fast path),certain
 37,0E8F,0EDF,0030,150,100,200,B11C B133 B143,reference for the 24 ms sum (A4.1 below it) and for A8 (A4.3 at or above it),certain
 38,0E90,0EE0,0032,480,510,500,B14C,"A8 above this sets A4.4: bias tables C off, A and B to 0 in bins 0-2",certain
 39,0E91,0EE1,0034,-60,-60,-60,B3A9,A2.4 set when the smaller channel window is above this (fast path: minus the main threshold),certain
-40,0E92,0EE2,0036,600,272,272,BD53,phase 1: a channel window above this replaces the integral,certain
+40,0E92,0EE2,0036,600,272,272,BD53,"phase 1: when the larger window is above this and the integral is above that window, both integrals are pulled down to their windows",certain
 41,0E93,0EE3,0038,92,160,160,AFB5 AFBD,displacement AA integrates A8/4 only when abs(A8) is above this,certain
-42,0E94,0EE4,003A,440,260,440,BE1E,side detection: abs(sum of a1-a2 over 24 ms) above this sets A7.6; no code reads A7.6,certain
+42,0E94,0EE4,003A,440,260,440,BE1E,side detection: abs(sum of a1-a2 over 24 ms) above this sets A7.6 and the wake-up bit A7.7; no code reads A7.6 itself,certain
 43,0E95,0EE5,003C / 003D,-8 / 0,-4 / 4,-12 / 0,B622 B633,"bias table C, acceleration bin 0, phase 0 / 1",certain
 44,0E96,0EE6,003E / 003F,-8 / 6,-6 / 4,-12 / 0,B6FB B70C,"bias table C, acceleration bin 1, phase 0 / 1",certain
 45,0E97,0EE7,0040 / 0041,0 / 6,4 / 4,-8 / 0,B7D4 B7E5,"bias table C, acceleration bin 2, phase 0 / 1",certain
@@ -55,8 +55,8 @@ offset,eeprom_copy1,eeprom_copy2,ram,value_this_car,value_e36_15ms,value_rom_def
 59,0EA5,0EF5,005C / 005D,0 / 0,4 / 8,0 / 8,B981 B9B6,"bias table B, acceleration bin 4, phase 0 / 1",certain
 60,0EA6,0EF6,005E / 005F,0 / 0,8 / 12,0 / 8,BA7C BAB1,"bias table B, acceleration bin 5, phase 0 / 1",certain
 61,0EA7,0EF7,0060 / 0061,2 / 2,2 / 2,2 / 2,BC01 BC3D,"bleed speed, phase 0 / 1: shift right by (v-1), so 2 = half per ms",certain
-62-63,0EA8,0EF8,0062,-6,-20,-6,AE66 BAED B3C9,if both leaving old samples are below this nothing is taken out of the integral; a mean below it also sets recoil flag A2.0. 0000 is replaced by -8,certain
-64,0EAA,0EFA,0064,60,90,90,AE74 B3E3,time in ms until recoil flag A2.0 is cleared. 0 is replaced by 50,certain
+62-63,0EA8,0EF8,0062,-6,-20,-6,AE66 BAED B3C9,"if both leaving old samples are below this nothing is taken out of the integral; a mean below it, while the larger window is below -80, also sets recoil flag A2.0. 0000 is replaced by -8",certain
+64,0EAA,0EFA,0064,60,90,90,AE74 B3E3,"time in ms until recoil flag A2.0 is cleared, counted only while the larger window is at or above -80. 0 is replaced by 50",certain
 65-66,0EAB,0EFB,01F9,-9,-9,0,BDF0,rear impact: slow average of a1+a2 (filter constant 64 ms) below this starts the timer,"certain use; ""rear"" likely"
 67,0EAD,0EFD,01FB,80,80,0,BE00,rear impact: timer in ms in which the displacement test (offset 23-24) is allowed,certain
 68-77,0EAE,0EFE,-,0,0,0,only in the checksum,not used; 0 in all sets,certain

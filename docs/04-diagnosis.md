@@ -17,7 +17,7 @@ Addresses and command numbers are hexadecimal. "Certain" means read from the cod
 | K-line | 9600 baud, 8 data bits, even parity |
 | Frame | Address, length of the whole frame, command, data, check byte (XOR) |
 | Answer | The same frame form. The third byte is the status |
-| Session | `90` logs in, `9E` keeps the session, `9F` ends it. An idle line or a reset (a restart of the processor) also ends it |
+| Session | `90` logs in, `9E` keeps the session, `9F` ends it. 25 s without a byte on the line, or a reset (a restart of the processor), also ends it |
 
 | Status byte | Meaning |
 |---|---|
@@ -38,8 +38,25 @@ Addresses and command numbers are hexadecimal. "Certain" means read from the cod
 | Format | 9600 baud, 8 data bits, even parity, 1 stop bit | Certain: baud divider 52 and control byte `12` in the serial set-up |
 | Serial registers | `1070`-`1077`, the place of the 68HC11 K series. Status `1074`, data `1077` | Certain |
 | How the module listens | It polls the serial port in a slice of about 40 microseconds in each 1 ms. See [the 1 ms task](05-program.md#the-1-ms-task) | Certain |
-| Session | An idle line drops the login. The idle time is not measured (TBC) | Certain, time TBC |
-| Answer delay, byte spacing | Not measured (TBC) | - |
+| Start-up | No answer during start-up and self-test. The diagnosis runs only from the 1 ms task, which starts after them. EEPROM `0DE5` must be `03` | Certain |
+
+### Timing
+
+The firmware holds its diagnosis times as constants at `F4B4`. The calculated values count processor cycles. The measured values come from 37 exchanges logged on this car through a USB adapter, which blurs each value by about 16 ms.
+
+| Item | Value | Level |
+|---|---|---|
+| End of a request | The module takes a request as complete after 20 ms of silence, not by the length byte | Certain (`F4C7`) |
+| Gap between request bytes | Keep it under 20 ms, or the module drops the frame | Certain |
+| Fastest request | Send the bytes at least 2 ms apart, start to start. Bytes sent back to back at 9600 baud overrun the polled receiver | Likely, calculated |
+| Answer delay | At least 21 to 23 ms. Calculated: 54 to 62 ms for `9E`, `90`, `04`; 61 to 69 ms for `00`; 71 to 80 ms for `08`; 135 to 152 ms for `0B`. Measured: median 78 ms, range 31 to 111 ms | Minimum certain, rest calculated |
+| Wait for the EEPROM writer | Commands `00`, `04`, `06`, `08`, `0E` and `80` first wait until the EEPROM writer pauses: 0 to 10 ms more, longer during a write | Certain |
+| Busy | After 440 ms without a result the module answers `A1`. Repeat the request | Certain |
+| Answer bytes | About 4 ms from start to start. Measured: 3.9 ms | Certain, value calculated |
+| Login time-out | 25 s without a byte on the line. Any byte restarts the time, also a byte for another module | Certain (`F4C5`). Not tested on the car |
+| Other ends of a login | `9F`, a reset, or a crash trigger | Certain |
+| Wrong address, length or check byte | Silence | Certain |
+| Valid frame, unknown command | Answer with status `FF` | Certain |
 
 ## A worked example
 
@@ -70,7 +87,7 @@ The answer for block 1 holds the block number and the two copies of the [equipme
 
 ## Commands
 
-An unknown command gets status `FF`. Login is command `90` with `FF FF`; there is no secret. It ends with `9F`, an idle line or a reset.
+An unknown command gets status `FF`. Login is command `90` with `FF FF`; there is no secret. It ends with `9F`, after 25 s without a byte on the line, or with a reset.
 
 | Cmd | EDIABAS job | Login | Effect | Writes |
 |---|---|---|---|---|
