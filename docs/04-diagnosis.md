@@ -5,7 +5,7 @@ The airbag module of the BMW Z3 answers a diagnosis tool on one wire. This page 
 > [!CAUTION]
 > The module fires airbags and belt tensioners.
 > - Never send a write command (`07`, `09`, `0F`, `81`) to a module.
-> - The module has an **undocumented factory/programming mode** on the diagnosis line. It needs no login and no unlock, it stops crash monitoring, and it can rewrite protected memory and drive the outputs. **Do not try to enter it, and do not send a module unknown commands or raw text**, above all one fitted in a car. Where it leads is not yet mapped.
+> - The module has an **undocumented factory/programming mode** on the diagnosis line. It needs no login and no unlock. One diagnosis command stops crash monitoring, so the module will not fire the airbags in a crash; the full mode can rewrite protected memory and run code on the module. **Do not try to enter it, and do not send a module unknown commands or raw text**, above all one fitted in a car. The exact commands are left out of this copy on purpose.
 
 Addresses and command numbers are hexadecimal. "Certain" means read from the code. "Likely" means inferred. `A7.2` is bit 2 of RAM byte `00A7`.
 
@@ -77,9 +77,9 @@ An unknown command gets status `FF`. Login is command `90` with `FF FF`; there i
 | `9E` | `DIAGNOSE_ERHALTEN` | No | Keeps the session | No |
 | `9F` | `DIAGNOSE_ENDE` | No | Ends session and login | No |
 
-- **Factory mode.** The module has an undocumented factory/programming mode on the diagnosis line. It needs no login, it stops crash monitoring, and it can rewrite protected memory and drive the outputs. Do not try to enter it, and do not send a module unknown commands or raw text. The details are left out of this copy on purpose, and where it leads is not yet mapped.
+- **Factory mode.** The module has an undocumented factory/programming mode on the diagnosis line. It needs no login. One diagnosis command stops crash monitoring, so the module will not fire the airbags in a crash; the full mode can rewrite protected memory and run code on the module. Do not try to enter it, and do not send a module unknown commands or raw text. The exact commands are left out of this copy on purpose.
 - **The lock.** It is set on this car (`00 00 00`). It protects the crash records and itself. It does not protect coding, calibration or faults. No command removes it.
-- In normal operation only the crash calculation reaches the firing outputs. The factory mode above is the exception.
+- In normal operation only the crash calculation reaches the firing outputs.
 
 ## Compared with INPA
 
@@ -89,7 +89,7 @@ INPA uses the script `AIRBAG.IPO`, and EDIABAS uses `ZAE2.PRG`. Neither uses a c
 |---|---|---|
 | `00`, `04`, `05`, `06`, `08`, `0B`, `0E`, `90` | Yes | Yes |
 | `0F`, `9E`, `9F` | Yes | No |
-| `07`, `09`, `32`, `80`, `81` | No | No |
+| `07`, `09`, `80`, `81` | No | No |
 
 - INPA reads coding blocks 1 and 2 only. No job reads blocks 3 to 13.
 - INPA has no screen for the crash records, so a tool user does not see them there.

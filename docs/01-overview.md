@@ -5,7 +5,7 @@ The airbag module of the BMW Z3 measures a crash, decides if it is hard enough, 
 > [!CAUTION]
 > The module fires airbags and belt tensioners.
 > - Never send a write command (`07`, `09`, `0F`, `81`) to a module.
-> - The module has an **undocumented factory/programming mode** on the diagnosis line. It needs no login and no unlock, it stops crash monitoring, and it can rewrite protected memory and drive the outputs. **Do not try to enter it, and do not send a module unknown commands or raw text**, above all one fitted in a car. Where it leads is not yet mapped.
+> - The module has an **undocumented factory/programming mode** on the diagnosis line. It needs no login and no unlock. One diagnosis command stops crash monitoring, so the module will not fire the airbags in a crash; the full mode can rewrite protected memory and run code on the module. **Do not try to enter it, and do not send a module unknown commands or raw text**, above all one fitted in a car. The exact commands are left out of this copy on purpose.
 
 | Item | Value |
 |---|---|
