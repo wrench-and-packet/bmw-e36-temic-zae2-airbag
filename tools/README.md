@@ -1,6 +1,6 @@
 # Tools
 
-Small helpers for a module that you have read yourself. All are **read-only or offline**.
+Offline helpers for dumps (memory copies) of a module that you have read yourself. All are **read-only or offline**.
 
 - Nothing here contains BMW code.
 - Nothing here writes a module or talks to a module.
@@ -10,7 +10,7 @@ You need Python 3 and nothing else. Put your own dump in [`../dump/`](../dump/) 
 
 | Tool | Reads | What it does | Usage |
 |---|---|---|---|
-| `scan.py` | `eeprom.bin`, `data/fault-codes.csv` | Prints identity, coding, copy checks, faults, crash records and stop reasons in plain words | `python3 tools/scan.py [eeprom.bin] [--json] [--serials]` |
+| `scan.py` | `eeprom.bin`, `data/fault-codes.csv` | Decodes an EEPROM dump: identity, coding, redundant copies, checksums, faults, crash records and stop reasons | `python3 tools/scan.py [eeprom.bin] [--json] [--serials]` |
 | `make_sample.py` | nothing | Builds a made-up EEPROM image and [`sample-output.txt`](sample-output.txt) | `python3 tools/make_sample.py` |
 | `emu11.py` | `eeprom.bin`, `program.bin`, `ram.bin` | Small 68HC11 CPU emulator (no timers, interrupts or serial). Run alone, it checks itself against your RAM | `python3 tools/emu11.py` |
 | `crashsim.py` | `eeprom.bin`, `program.bin`, `ram.bin` | Runs the module's crash calculation on made-up acceleration curves | `python3 tools/crashsim.py` |

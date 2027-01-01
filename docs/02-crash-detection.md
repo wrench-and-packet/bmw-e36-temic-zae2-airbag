@@ -1,6 +1,6 @@
 # Airbag crash detection
 
-The airbag module of the BMW Z3 reads two accelerometers and turns them into one decision: fire or do not fire. This page covers the calculation, its limits and every crash setting. The manual of the module is [Airbag module](01-overview.md).
+The airbag module of the BMW Z3 reads two accelerometers (sensors that measure acceleration and deceleration) and turns them into one decision: fire or do not fire. This page covers the calculation, its delta-v integral (the crash sum: a running sum of acceleration), its thresholds (values that the integral must pass) and the whole crash parameter set (the 80 bytes that tune the calculation). The manual of the module is [Airbag module](01-overview.md).
 
 Addresses and command numbers are hexadecimal. "Certain" means read from the code. "Likely" means inferred. `A7.2` is bit 2 of RAM byte `00A7`.
 
@@ -8,15 +8,15 @@ Addresses and command numbers are hexadecimal. "Certain" means read from the cod
 
 ```mermaid
 flowchart LR
-  A["Sensor 1 and 2<br/>two samples per ms"]:::device --> B["Zero point, gain,<br/>limit 80 units, dead band"]:::service
-  B --> C["Sum per sensor<br/>add new, take old out"]:::service
-  C --> D["Larger sum"]:::service
+  A["Accelerometer 1 and 2<br/>two samples per ms"]:::device --> B["Zero point, gain,<br/>limit 80 counts, dead band"]:::service
+  B --> C["Delta-v integral per channel<br/>add new, take old out"]:::service
+  C --> D["Larger integral"]:::service
   B --> E["How even, how long,<br/>how steady is it?"]:::service
-  E --> F["Limit for this moment"]:::service
-  D --> G{"Sum above<br/>the limit?"}:::guard
+  E --> F["Threshold for this ms"]:::service
+  D --> G{"Integral above<br/>the threshold?"}:::guard
   F --> G
   G -- "minus 8" --> H["Level 1"]:::service
-  G -- "limit" --> I["Level 2"]:::service
+  G -- "threshold" --> I["Level 2"]:::service
   G -- "plus 4, 44 or 130" --> J["Level 3"]:::service
   classDef service fill:#dcfce7,stroke:#16a34a,color:#111827
   classDef data fill:#fef9c3,stroke:#ca8a04,color:#111827
@@ -28,25 +28,25 @@ flowchart LR
 
 *Figure 1: From acceleration to decision*
 
-- **The limit is not fixed.** It starts at 385 and drops to 154 when the sum builds up on both sensors.
-- **Level 3 moves with time.** It is 4 units above the limit in the first 10 ms of hard deceleration. It is 44 above it up to 40 ms, and 130 later.
-- **Both sensors must make sense.** When they differ a lot, the limit stays high.
+- **The threshold is not fixed.** It starts at 385 and drops to 154 when the delta-v integral builds up on both channels (one signal path per accelerometer).
+- **Level 3 moves with time.** It is 4 above the threshold in the first 10 ms of hard deceleration. It is 44 above it up to 40 ms, and 130 later.
+- **Both channels must be plausible (make sense together).** When they differ a lot, the threshold stays high.
 
 ## Crash curves
 
-The curves come from the program itself. An emulator runs the real crash calculation (`AEBA`) with the settings of this car, one step per ms. The pulses are made up: smooth, and the same on both sensors. They are not measured crashes.
+The curves come from the firmware (the program in the module) itself. An emulator (a PC program that runs the firmware instruction by instruction) runs the real crash calculation (`AEBA`) with the crash parameter set of this car, one step per ms. The pulses are made up: smooth, and the same on both channels. They are not measured crashes.
 
 [![Crash sum and limits for three simulated pulses](../figures/crash-curves.svg)](../figures/crash-curves.svg)
 
 *Figure 2: Three pulses, and how the crash sum climbs to the limits*
 
-| Pulse | Peak, length | Largest sum | Tensioners | US airbag level | European airbag level |
+| Pulse | Peak, length | Largest integral | Belt tensioners (pretensioners) | US airbag level | European airbag level |
 |---|---|---|---|---|---|
-| Hard crash | 50 units, 80 ms | 694 | 20 ms | 21 ms | 21 ms |
-| Long soft crash | 20 units, 120 ms | 222 | 53 ms | 55 ms | Not reached |
-| Hard knock | 15 units, 50 ms | 132 | Not reached | Not reached | Not reached |
+| Hard crash | 50 counts, 80 ms | 694 | 20 ms | 21 ms | 21 ms |
+| Long soft crash | 20 counts, 120 ms | 222 | 53 ms | 55 ms | Not reached |
+| Hard knock | 15 counts, 50 ms | 132 | Not reached | Not reached | Not reached |
 
-The base limit starts high and drops when the sum builds up on both sensors. The European limit rises with time: base plus 4, then plus 44, then plus 130.
+The base threshold for the delta-v integral (crash sum in the figures) starts high and drops when the integral builds up on both channels. The European threshold rises with time: base plus 4, then plus 44, then plus 130.
 
 Figure 3 shows what fires for 315 smooth pulses.
 
@@ -55,13 +55,13 @@ Figure 3 shows what fires for 315 smooth pulses.
 *Figure 3: What this car fires, by size and length of the pulse*
 
 - **The step from nothing to everything is narrow.** Most pulses that fire the tensioners also fire the airbags.
-- **The `us` setting changes little in a hard crash.** In smooth pulses it fires 0 to 12 ms earlier. It changes the result only near the limit: in 9 of the 315 pulses the airbags fire with `us` and not with `ece`.
-- **A short pulse needs a higher peak.** At 10 ms the airbags need a peak of 32 units. At 30 ms they need 18.
-- **Size of a unit:** 20 units is about 7 to 10 g on each sensor. See [Accelerometers](#accelerometers).
+- **The `us` coding (equipment flag) changes little in a hard crash.** In smooth pulses it fires 0 to 12 ms earlier. It changes the result only near the threshold: in 9 of the 315 pulses the airbags fire with `us` and not with `ece`.
+- **A short pulse needs a higher peak.** At 10 ms the airbags need a peak of 32 counts. At 30 ms they need 18.
+- **Size of a count (one step of acceleration):** 20 counts is about 7 to 10 g on each channel. See [Accelerometers](#accelerometers).
 
 The curves do not show three things:
 
-- the input `1006.6`, which the tensioners also need (likely a mechanical safing sensor)
+- the input `1006.6`, which the tensioners also need (likely a mechanical safing sensor, a second check against a false fire)
 - the real shape of a crash
 - the time that the hardware needs to fire
 
@@ -69,69 +69,225 @@ The second sample in each ms is assumed to come 0.5 ms after the first.
 
 | Check of the emulator | Result |
 |---|---|
-| Start-up check of the program, run in the emulator | Passes |
-| Settings loaded and unpacked by the program, against the saved RAM | 144 of 144 cells equal |
-| No input for 1 second | Sum stays 0, nothing is reported |
+| Start-up (boot) check of the firmware, run in the emulator | Passes |
+| Crash parameter set loaded and unpacked by the firmware, against the saved RAM | 144 of 144 cells equal |
+| No input for 1 second | Integral stays 0, nothing is reported |
 | Pulse from behind | Only the rear impact flag is set, nothing fires |
 
 ## The calculation
 
-The program runs these steps every 1 ms.
+The firmware runs these steps every 1 ms.
 
-| Step | What the program does | Address |
+| Step | What the firmware does | Address |
 |---|---|---|
-| 1. Read | Takes the mean of two samples per sensor. Applies zero point and gain from the calibration, a limit of ±80 and a dead band | Converter `1031`, `1032` |
-| 2. Axes | Uses the sum and the difference of the two sensors as two axes | - |
-| 3. Window | Adds the last N ms per sensor. Keeps the larger and the smaller one | `0086`, `0088`. Larger `008A`, smaller `008C` |
-| 4. Crash sum | Per sensor: adds the new sample, takes the limited old sample out, adds the bias | `0094`, `0096`. Larger `0098` |
-| 5. Strength | Sorts the mean acceleration of the larger sensor (2 samples) into a bin | `B3EB`-`B42C`, jump table `BE2A` |
-| 6. Phase | Changes from 0 to 1 when the severity time `009F` reaches T1 while the crash sum is above the limit | `0069`, `BD8E`-`BDD5` |
-| 7. Limit | Sets the limit for this ms | `0200`, `BCF5`-`BD44` |
-| 8. Compare | Compares the larger crash sum with the limit | - |
+| 1. Read | Takes the mean of two samples per channel. Applies zero point and gain from the calibration, a limit of ±80 and a dead band (small values count as zero) | ADC (analog-to-digital converter) `1031`, `1032` |
+| 2. Axes | Uses the sum and the difference of the two channels as two axes | - |
+| 3. Window | Adds the last N ms per channel. Keeps the larger and the smaller one | `0086`, `0088`. Larger `008A`, smaller `008C` |
+| 4. Delta-v integral | Per channel: adds the new sample, takes the limited old sample out, adds the bias (a small correction, see below) | `0094`, `0096`. Larger `0098` |
+| 5. Strength | Sorts the mean acceleration of the larger channel (2 samples) into a bin (a range class) | `B3EB`-`B42C`, jump table `BE2A` |
+| 6. Phase | Changes from 0 to 1 when the severity time `009F` reaches T1 while the integral is above the threshold | `0069`, `BD8E`-`BDD5` |
+| 7. Threshold | Sets the threshold for this ms | `0200`, `BCF5`-`BD44` |
+| 8. Compare | Compares the larger integral with the threshold | - |
 
-The sensors likely sit at an angle, left and right of the driving direction. Their sum is then the driving direction.
+The accelerometers likely sit at an angle, left and right of the driving direction. Their sum is then the driving direction.
 
 | Strength bin | 6 | 0 | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|---|---|
-| Mean acceleration, units | Below 0 | 0-5 | 6-11 | 12-17 | 18-23 | 24-31 | 32 and up |
+| Mean acceleration, counts | Below 0 | 0-5 | 6-11 | 12-17 | 18-23 | 24-31 | 32 and up |
 
 ### The limit
 
-The base value is at offset 19-20 of the crash set.
+The base threshold is at offset 19-20 of the crash parameter set.
 
-| Situation | Limit |
+| Situation | Threshold |
 |---|---|
 | Normal | 2 x the base value |
-| The fast path is active (`A2.6`) | 1 x |
-| The crash sum is at least half the value, and the smaller window is not too low (`A2.4`) | 1 x |
+| The fast path (a shortcut for high, equal channels) is active (`A2.6`) | 1 x |
+| The integral is at least half the base value, and the smaller window is not too low (`A2.4`) | 1 x |
 | Phase 0, and the 24 ms sum is low | Half the value is added |
 
-In a normal crash pulse the 1 x value applies from a sum of 77 on. See [Crash curves](#crash-curves).
+In a normal crash pulse the 1 x value applies from an integral of 77 on. See [Crash curves](#crash-curves).
 
 ### The bias
 
-The bias is a small value that the program adds to the crash sum in each ms. Three tables hold it.
+The bias is a small value that the firmware adds to the integral in each ms. Three tables hold it.
 
 | Table | Used when |
 |---|---|
-| A | The sensors are equal |
-| B | The sensors are not equal |
+| A | The channels are equal |
+| B | The channels are not equal |
 | C, added | The crash is steady. All three must be true: the change of acceleration is below 1, 2, 4, 8, 12, 16 (bins 0 to 5), the larger window is above offset 31, and `A8` is between offsets 37 and 38 |
 
 | Exception | Bias |
 |---|---|
 | The change of acceleration is above 12, 12, 24, 32, 40 (bins 0 to 4) | None |
-| The sensors differ by more than offset 36 | Offset 6 or 7, not the tables |
+| The channels differ by more than offset 36 | Offset 6 or 7, not the tables |
 | Phase 0, positive value of A or B, bins 0 to 2 | 0 (`A4.0`, `A4.4`), a quarter (`A4.1`) or a half (`A4.2`) |
 | Phase 0, positive value of A or B, any bin, `A8` below -100 (`B5B4`) | 0 |
 
+### The calculation as pseudocode
+
+```
+every 1 ms:
+    # p[n] = crash parameter at offset n, unpacked value
+    # phase, bin: how the bias in step 4 is timed against steps 5 and 6 is
+    #   not described here
+
+    # 1. read and condition
+    for each channel:
+        raw = mean of 2 ADC samples
+        a   = (raw - zero) * gain / 128        # zero, gain: calibration
+        a   = clamp(a, -80, +80)
+        a   = dead_band(a, p[35])              # abs(a) <= p[35]: 0
+                                               # else abs(a) - p[35] + p[35]/2
+                                               # sign: not described here
+    -> a1, a2
+
+    # 2. axes
+    axis_sum  = a1 + a2
+    axis_diff = a1 - a2
+    # how the axes feed the windows and integrals: not described here
+    if abs(a1 + a2) > p[13]:  A8 integrates            # longitudinal velocity
+        # what exactly is added to A8: not described here
+    else:                     A8 moves back to 0 by p[14]
+    if abs(A8) > p[41]:  AA integrates A8/4            # displacement
+    # AA moves back to 0 by p[15] per ms (condition: not described here)
+
+    # 3. window over the last p[3] ms
+    win1 = sum of a1 over the last p[3] ms
+    win2 = sum of a2 over the last p[3] ms
+    win_hi = larger(win1, win2)
+    win_lo = smaller(win1, win2)
+
+    A3.0 = abs(win1 - win2) < p[26]                    # channels equal
+    A3.2 = abs(win1 - win2) >= p[36]                   # clearly unequal
+                                                       # (5000 on the fast path)
+    A2.4 = win_lo > p[39]            # fast path: minus the main threshold
+    A2.6 = (win1 > p[25]) and (win2 > p[25]) and (abs(win1 - win2) < p[26])
+    A2.7 = 2-sample means of the channels differ by less than p[34]
+    # sum24 = the "24 ms sum"; what it adds up: not described here
+    A4.0 = sum24 < p[37] - p[18]
+    A4.1 = sum24 < p[37]
+    A4.2 = p[37] <= sum24 <= p[37] + p[17]   # end points: not described here
+    A4.3 = A8 >= p[37]
+    A4.4 = A8 > p[38]
+
+    # 4. delta-v integral per channel
+    for each channel i:
+        old = old sample that leaves the integral  # which one: not described here
+        hi  = p[8] if phase == 0 else p[9]     # in phase 0 only when A4.1
+        lo  = p[10] if phase == 0 else p[11]   # not when A2.6
+        old = limit old to lo .. hi
+        int_i = int_i + a_i - old
+        # if both leaving old samples are below p[62], nothing is taken out
+        # a mean below p[62] also sets recoil flag A2.0 (which mean: not
+        #   described here); A2.0 is cleared after p[64] ms
+
+        bias = bias_for(i)                     # see below
+        int_i = int_i + bias
+
+        if bin in (0, 1):                      # also 0-3 while 9E = 4
+                                               # (9E: not described here)
+            bleed off part of (int_i - window) above p[32 + phase]
+            # speed: shift right by (p[61] for this phase) - 1
+        if both channels agree (A2.7) and phase == 0
+                and bin in (3, 4, 5) and int_i >= win_hi:
+            int_i = int_i + p[12]
+        if phase == 1 and channel window i > p[40]:
+            int_i = channel window i
+        # order of the rules in step 4: not described here
+    integral = larger(int1, int2)
+
+    # bias_for(i):
+    #   change = change of acceleration          # formula: not described here
+    #   if change > (12, 12, 24, 32, 40)[bin] for bin 0..4:  bias = 0
+    #   else if channels differ by more than p[36]:
+    #       offsets 6 / 7 instead of the tables (p[6]: A2.4 clear,
+    #       p[7]: A2.4 set): a positive sample is subtracted again after
+    #       a right shift of abs(v) - 1; 0 = off
+    #   else:
+    #       # order of the exceptions and rules here: not described here
+    #       bias = table A[bin][phase] if channels equal else B[bin][phase]
+    #       # which "equal" flag picks A or B: not described here
+    #       if phase == 0 and bias > 0 and bin in (0, 1, 2):
+    #           bias = 0 (A4.0, A4.4), bias/4 (A4.1) or bias/2 (A4.2)
+    #           # priority when several flags are set: not described here
+    #       if phase == 0 and bias > 0 and A8 < -100:  bias = 0
+    #       if change < (1, 2, 4, 8, 12, 16)[bin] for bin 0..5
+    #               and win_hi > p[31] and p[37] <= A8 <= p[38]:
+    #           bias = bias + table C[bin][phase]
+    #       if bin in (4, 5) and win_hi > p[21]:  bias = 0
+    #       # bin 6: not described here
+
+    # 5. strength bin
+    m = 2-sample mean acceleration of the larger channel
+    bin = 6 if m < 0, else 0 (0-5), 1 (6-11), 2 (12-17),
+          3 (18-23), 4 (24-31), 5 (32 and up)
+
+    # 6. severity time and phase
+    if (a window or integral > p[27]) and mean acceleration >= 2:
+        sev_time = sev_time + 1
+    else:
+        sev_time = sev_time - 1        # floor: not described here
+    if sev_time >= p[4] and integral > threshold:
+        phase = 1
+    # return to phase 0: not described here
+
+    # 7. threshold for this ms
+    if A2.6 or (integral >= base / 2 and A2.4):
+        threshold = base
+    else:
+        threshold = 2 * base
+    if phase == 0 and sum24 is low:    # "low": not described here
+        threshold = threshold + base / 2
+
+    # 8. compare
+    extra = p[28] if sev_time < p[4]
+            else p[29] if sev_time < p[5]
+            else p[30]
+    if integral >= 125:                      algorithm wake-up
+    if integral + p[16] > threshold:         level 1
+    if integral > threshold:                 level 2
+    if integral > threshold + extra:         level 3
+```
+
+The pseudocode is a reading aid. It is built from the tables on this page and was not compared line by line with the firmware. A comment marks each gap. The emulator runs the real routine (`AEBA`), and the tables are the reference.
+
 ## Crash settings
 
-The crash set has 80 bytes. The first table names every byte. The second compares this car with the other BMW sets.
+The crash parameter set has 80 bytes in EEPROM (memory that keeps its content without power). [Every crash setting](#every-crash-setting) names every byte. [How this car's set differs](#how-this-cars-set-differs) compares this car with the other BMW sets.
+
+### How the stored bytes unpack
+
+At start-up the firmware copies the 80 bytes to RAM `005C` and unpacks them to the working cells. The column "Car bytes" of the next table is the stored form, "Car" is the unpacked value.
+
+| Offset | Stored as | Unpacked to |
+|---|---|---|
+| 3 to 24 | Bytes, and 16-bit words high byte first | Copied as they are to RAM `0002`-`0017` |
+| 25 to 34 | One unsigned byte | A 16-bit word |
+| 35 | One signed byte | A 16-bit word |
+| 36 to 38 | One unsigned byte | Times 2, as a 16-bit word |
+| 39 | One signed byte | Times 2, as a 16-bit word |
+| 40 to 42 | One unsigned byte | Times 4, as a 16-bit word |
+| 43 to 54 | Two signed nibbles (4-bit values, -8 to 7) | Each times 2. High nibble = phase 0, low nibble = phase 1 |
+| 55 to 60 | Two signed nibbles | Each times 4. High nibble = phase 0, low nibble = phase 1 |
+| 61 | Two unsigned nibbles | As they are. High nibble = phase 0, low nibble = phase 1 |
+| 62-63 | Signed 16-bit word | As it is. `0000` becomes -8 |
+| 64 | One unsigned byte | As it is. 0 becomes 50 |
+| 65 to 67 | Bytes | Copied to RAM `01F9`-`01FB` |
+| 0 to 2, 68 to 77 | - | Not unpacked |
+| 78-79 | 16-bit word, high byte first | Checksum (a sum that shows if the data is intact): the sum of offsets 0 to 77 |
+
+- Offset 43 `C0`: high nibble `C` = -4, times 2 = -8; low nibble 0 = 0.
+- Offset 57 `50`: 5 times 4 = 20, and 0.
+- Offset 40 `96` = 150, times 4 = 600.
+- Offset 39 `E2` = -30, times 2 = -60.
+
+These rules give 102 RAM cells (`0002`-`0064` and `01F9`-`01FB`), and all 102 equal the saved RAM of this car.
 
 ### Every crash setting
 
-Value = after unpacking, decimal. E36 = BMW set e36_15ms. ROM = default at F6D0. Time in ms, the rest in the program's own units.
+Value = after unpacking, decimal. E36 = BMW set e36_15ms. ROM = default at `F6D0`. Time in ms, the rest in the firmware's own units.
 
 | Offset | EEPROM copy 1 / 2 | RAM | Car bytes | Car | E36 | ROM | Used at | Meaning | Level |
 |---|---|---|---|---|---|---|---|---|---|
@@ -198,8 +354,8 @@ Value = after unpacking, decimal. E36 = BMW set e36_15ms. ROM = default at F6D0.
 | 68-77 | 0EAE / 0EFE | - | 00 x10 | 0 | 0 | 0 | only in the checksum | not used; 0 in all sets | certain |
 | 78-79 | 0EB8 / 0F08 | 00AA | 18 A6 | 18A6 | 16B3 | 16C8 | AD4B | checksum: 16-bit sum of offsets 0-77 | certain |
 
-Not in the parameters, fixed in code: 24 ms sum length, limits +-80 and +-6000, pre-start at 125, bin limits, pulse times.
-Rear impact (A7.3) fires nothing in this version: it makes a crash record with AA in byte 7 (E8E5, EB9C) and sends the crash signal (F411). Side detection (A7.6) has no reader. The car's offset 23-24 is active (-13000); set 140_04 has -32768, which the comparison can almost never reach.
+Not in the parameters, fixed in code: 24 ms sum length, limits +-80 and +-6000, algorithm wake-up at 125, bin limits, pulse times.
+Rear impact (`A7.3`) fires nothing in this version: it makes a crash record (a stored log of the event) with `AA` in byte 7 (`E8E5`, `EB9C`) and sends the crash signal (`F411`). Side detection (`A7.6`) has no reader. The car's offset 23-24 is active (-13000); set 140_04 has -32768, which the comparison can almost never reach.
 
 ### How this car's set differs
 
@@ -207,15 +363,15 @@ BMW's file has other sets for near models. The table compares the main values. "
 
 | Setting | This car | `e36_15ms` | ROM default |
 |---|---|---|---|
-| Base limit | 154 | 200 | 240 |
+| Base threshold | 154 | 200 | 240 |
 | Time T1 | 10 | 14 | 12 |
 | Window, ms | 13 | 14 | 22 |
-| Fast-path limit | 126 | 55 | 60 |
-| Sensors must agree within, on the fast path | 35 | 80 | 70 |
+| Fast-path threshold | 126 | 55 | 60 |
+| Channels must agree within, on the fast path | 35 | 80 | 70 |
 | Velocity decay | 15 | 5 | - |
 | Displacement decay | 100 | 50 | - |
 | Tensioner head start | 8 | 10 | 30 |
-| Level 3 above the limit | 4, 44, 130 | 5, 50, 120 | 10, 40, 180 |
+| Level 3 above the threshold | 4, 44, 130 | 5, 50, 120 | 10, 40, 180 |
 | Bias tables | Own | Other | - |
 | Recoil time | 60 | 90 | 90 |
 | Rear impact | On | On | Off (timer 0) |
@@ -225,16 +381,16 @@ BMW's file has other sets for near models. The table compares the main values. "
 
 ## Accelerometers
 
-The type of the accelerometers is not known. The program and the saved RAM give the values in the first table. Voltages assume that the sensor connects directly to the converter with a 5 V supply.
+The type of the accelerometers is not known. The firmware and the saved RAM give the values in the first table. Voltages assume that the accelerometer connects directly to the ADC with a 5 V supply.
 
 | Item | Value | Level |
 |---|---|---|
-| Converter | 8 bits, 1 step = 19.5 mV. One acceleration unit is about 1 step | Certain from the code; voltage assumed |
-| Zero point | Step 128 = 2.5 V, half the supply | Certain |
-| Range used | 80 units each way = 1.56 V | Certain |
-| Self-test limits | 105.5 and 103, each plus and minus 30%. In steps: a quarter of that | Certain. Likely the factory reading of each sensor |
-| Last self-test of this car | 28.4 and 28.3 steps = 0.55 V. Passed | Certain from the RAM of 2027-01-01 |
-| Shape of the self-test | The raised value is read after bits `B6.2` and `B6.3` are cleared. 50 ms later the output is 3 to 4 steps below its first value | Certain. That these bits drive the self-test is likely |
+| ADC | 8 bits, 1 count = 19.5 mV. One acceleration count is about 1 ADC count | Certain from the code; voltage assumed |
+| Zero point | ADC count 128 = 2.5 V, half the supply | Certain |
+| Range used | 80 counts each way = 1.56 V | Certain |
+| Self-test limits | 105.5 and 103, each plus and minus 30%. In ADC counts: a quarter of that | Certain. Likely the factory reading of each accelerometer |
+| Last self-test of this car | 28.4 and 28.3 ADC counts = 0.55 V. Passed | Certain from the RAM of 2027-01-01 |
+| Shape of the self-test | The raised value is read after bits `B6.2` and `B6.3` are cleared. 50 ms later the output is 3 to 4 ADC counts below its first value | Certain. That these bits drive the self-test is likely |
 
 The shape does not look like a steady self-test output, so the self-test value cannot prove a type. The second table compares parts of that time.
 
@@ -248,12 +404,12 @@ The shape does not look like a steady self-test output, so the self-test value c
 
 The possible parts give this scale. It is an estimate until the part is read from the board.
 
-| If the scale is | 1 unit | Range used | 1 unit for 1 ms |
+| If the scale is | 1 count | Range used | 1 count for 1 ms |
 |---|---|---|---|
 | 38 mV/g | 0.51 g | 41 g | 0.018 km/h |
 | 55 mV/g | 0.36 g | 28 g | 0.013 km/h |
 
-The thresholds are not speeds of the car. The program adds bias values, ignores small values and measures at an angle to the driving direction.
+The thresholds are not speeds of the car. The firmware adds bias values, ignores small values and measures at an angle to the driving direction.
 
 ### The board of the later module
 
@@ -262,7 +418,7 @@ No photo of an open `ZAE2` was found. A [photo of the later Temic module `MRSZ3`
 | Seen on the `MRSZ3` board | What it suggests for the `ZAE2` |
 |---|---|
 | Two metal cans, both marked `BAX50` (the first letter can also be an 8) | Two accelerometers of one type. The 50 can mean a range of 50 g (TBC) |
-| The cans stand at about 45 degrees, left and right of the board axis | Fits the calculation, which uses the sum and the difference of the two sensors |
+| The cans stand at about 45 degrees, left and right of the board axis | Fits the calculation, which uses the sum and the difference of the two channels |
 | A long part with a bar code, 6146726903 | Can be the mechanical safing sensor (TBC) |
 
 No data sheet for `BAX50` was found.

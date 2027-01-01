@@ -1,6 +1,6 @@
 # Airbag settings and memory
 
-The airbag module of the BMW Z3 keeps its settings, its calibration and its records in 640 bytes of EEPROM. This page covers what each byte means and what each setting changes. The manual of the module is [Airbag module](01-overview.md).
+The airbag module of the BMW Z3 keeps its crash parameter set (the values that tune the crash calculation), its coding (equipment flags), its self-test job mask, its calibration and its records in 640 bytes of EEPROM (memory that keeps its content without power). This page covers what each byte means and what each setting changes. The manual of the module is [Airbag module](01-overview.md).
 
 Addresses and command numbers are hexadecimal. "Certain" means read from the code. "Likely" means inferred. `A7.2` is bit 2 of RAM byte `00A7`.
 
@@ -8,17 +8,17 @@ Addresses and command numbers are hexadecimal. "Certain" means read from the cod
 
 | Block | Holds | Value in this car | Detail |
 |---|---|---|---|
-| Equipment flags | Which parts the car has, `ece` or `us` | `8F 01 F2` | [Equipment flags](#equipment-flags) |
-| Crash settings | The limits of the crash calculation | BMW set `e36_7` | [Crash detection](02-crash-detection.md#crash-settings) |
+| Coding (equipment flags) | Which parts the car has, `ece` or `us` | `8F 01 F2` | [Equipment flags](#equipment-flags) |
+| Crash parameter set | The thresholds (values that decide on firing) of the crash calculation | BMW set `e36_7` | [Crash detection](02-crash-detection.md#crash-settings) |
 | Calibration | Limits and gains of this one unit | See the table | [Calibration](#calibration) |
-| Job mask | Which self-tests run | `C7 FF F5 00` | [Job mask](#job-mask) |
+| Self-test job mask | Which self-tests run | `C7 FF F5 00` | [Job mask](#job-mask) |
 | Records | Crash records, faults, operating time | No crash, 3462 hours | [EEPROM map](#eeprom-map) |
 
-The crash settings of this car are exactly BMW's own set `e36_7` from `ZAE2.C05`, in both copies. BMW's coding data gives each crash set a name. `e36_7` reads as E36/7, BMW's code for the Z3 roadster (likely). The meaning of the other names, such as `e36_15ms` and `140_04`, is not known.
+The crash parameter set of this car is exactly BMW's own set `e36_7` from `ZAE2.C05`, in both copies. BMW's coding data gives each crash set a name. `e36_7` reads as E36/7, BMW's code for the Z3 roadster (likely). The meaning of the other names, such as `e36_15ms` and `140_04`, is not known.
 
 ## Loading and checks
 
-At a cold start the program copies four blocks from EEPROM to RAM (`E4C1`, `E4CC`, `D600`, block table `D620`). It then checks the crash set and unpacks it (`A186`, `AD2C`).
+At a cold start the firmware (the program in the module) copies four blocks from EEPROM to RAM (`E4C1`, `E4CC`, `D600`, block table `D620`). It then checks the crash set and unpacks it (`A186`, `AD2C`).
 
 | Block | Copy 1 | Copy 2 | Bytes | ROM default | RAM | Code |
 |---|---|---|---|---|---|---|
@@ -30,53 +30,53 @@ At a cold start the program copies four blocks from EEPROM to RAM (`E4C1`, `E4CC
 | Situation | What happens | Proof | Level |
 |---|---|---|---|
 | Both copies equal | copy 1 is copied to RAM | D6DE-D728 | certain |
-| One byte differs | NO copy wins. The code does not look for the good one. The WHOLE block comes from ROM; only that block | D70B-D713 | certain |
-| Then | fault C3 is raised; listed class 1 = stored, lamp on. Start value 79+16 passes the storage limit 80 at once | E4CF-E4D5, list F632, CBDC-CBE3, CCF8, CB7A-CB85, C9AC-C9B8 | certain for the fault path; lamp certain by C9B8 -> CFEF -> D012 -> D02B |
-| Then firing | stays ARMED with the ROM values (the ROM crash set has a valid checksum) | no A369 call on this path | certain |
-| Crash block never coded: checksum words (0EB8 and 0F08) both FFFF, or both 0000 | ROM set to RAM, result bad (C3), and A369 sets 012F = 72h: the crash result is ignored at A461/A4D2, so NO firing | D69D-D6D9 | certain |
+| One byte differs | No copy wins. The code does not look for the good one. The **whole** block comes from ROM; only that block | D70B-D713 | certain |
+| Then | fault C3 is raised; listed class 1 = stored, SRS warning lamp on. Start value 79+16 passes the storage limit 80 at once | E4CF-E4D5, list F632, CBDC-CBE3, CCF8, CB7A-CB85, C9AC-C9B8 | certain for the fault path; lamp certain by C9B8 -> CFEF -> D012 -> D02B |
+| Then firing | stays armed with the ROM values (the ROM crash set has a valid checksum) | no A369 call on this path | certain |
+| Crash block never coded: checksum words (0EB8 and 0F08) both FFFF, or both 0000 | ROM set to RAM, result bad (C3), and A369 sets 012F = 72h: the crash result is ignored at A461/A4D2, so **no firing** | D69D-D6D9 | certain |
 | Crash set in RAM fails the sum test | A369 (no firing) + fault C3 | AD38-AD54, A1A0-A1A9 | certain |
-| Two equal but wrong copies of flags, calibration or job mask | not detected, they have no checksum | D69B skips, AD2C covers only 005C-00AB | certain |
+| Two equal but wrong copies of flags, calibration or self-test job mask | not detected, they have no checksum | D69B skips, AD2C covers only 005C-00AB | certain |
 | Repair | no routine writes a good copy over a bad one | all callers of the EEPROM writer EFBB checked | certain |
 
-ROM default flags mean: 4 circuits fitted, no seat sensor (passenger always counts as present), ECE, no buckle switches.
+ROM default flags mean: 4 circuits fitted, no seat occupancy mat (SBE) (passenger always counts as present), ECE, no buckle switches.
 
-The checksum is the 16-bit sum of bytes 0 to 77 of the crash set, stored in bytes 78 and 79. This car: `18A6`, correct. The rule is correct for all 33 sets checked: this car, the built-in set and BMW's files. The unpacking rules give 102 RAM values, and all 102 equal the saved RAM of this car.
+The checksum is the 16-bit sum of bytes 0 to 77 of the crash set, stored in bytes 78 and 79. This car: `18A6`, correct. The rule is correct for all 33 sets checked: this car, the built-in set and BMW's files. The unpacking rules give 102 RAM values, and all 102 equal the RAM dump (a copy of the memory, read out of the module) of this car.
 
 ## Equipment flags
 
-This car has `8F 01 F2`, and both copies are equal. The program swaps the two middle groups when it loads the flags (`D731`-`D74D`). So a bit in RAM is not at its place in the EEPROM.
+This car has `8F 01 F2`, and both copies are equal. The firmware swaps the two middle groups when it loads the flags (`D731`-`D74D`). So a bit in RAM is not at its place in the EEPROM.
 
 | RAM byte | Holds |
 |---|---|
 | `00D3` | Circuits in bits 0-3, side airbags in bits 4-7 |
 | `00D4` | Bits 0, 1, 6, 7 of byte 1. Bits 4-7 of byte 0 are in its bits 2-5 |
 
-The rule gives `0F 21 F2` for this car, which equals the saved RAM.
+The rule gives `0F 21 F2` for this car, which equals the RAM dump.
 
 ### Flag byte 0
 
 | Mask | BMW name | Car | RAM | 0 | 1 | Proof | Level |
 |---|---|---|---|---|---|---|---|
-| 01 | AIRBAG_FAHRER | 1 | D3.0 | circuit 0 gets only the "fitted but not coded" test (job 0, fault 24) | circuit 0 tested at start and while driving | E507 E576 E77F | certain |
+| 01 | AIRBAG_FAHRER | 1 | D3.0 | circuit 0 gets only the "fitted but not coded" test (self-test job `0`, fault 24) | circuit 0 tested at start-up (boot) and while driving | E507 E576 E77F | certain |
 | 02 | GURTSTRAFFER_FAHRER | 1 | D3.1 | same, fault 25 | circuit 1 tested | same | certain |
 | 04 | GURTSTRAFFER_BEIFAHRER | 1 | D3.2 | same, fault 26 | circuit 2 tested | same | certain |
 | 08 | AIRBAG_BEIFAHRER | 1 | D3.3 | same, fault 27 | circuit 3 tested | same | certain |
-| 10 | GURTSCHLOSS_FAHRER | 0 | D4.2 | an input that looks like a real buckle switch gives fault 32 (DB54). Driver tensioner always allowed (EEEB); driver bag level from ECE/US | faults 2C/2D/2E; buckled = high level, open = low level; open buckle removes the tensioner | DB50-DB9F EEB8-EEEB | certain (that 288-512 means buckled is likely) |
+| 10 | GURTSCHLOSS_FAHRER | 0 | D4.2 | an input that looks like a real buckle switch gives fault 32 (DB54). Driver belt tensioner (pretensioner) always allowed (EEEB); driver bag level from ECE/US | faults 2C/2D/2E; buckled = high level, open = low level; open buckle removes the tensioner | DB50-DB9F EEB8-EEEB | certain (that 288-512 means buckled is likely) |
 | 20 | GURTSCHLOSS_BEIFAHRER | 0 | D4.3 | same, fault 33 | faults 2F/30/31; buckled: tensioner + bag at high level, without asking the occupancy bit; open and occupied: us = bag at low level without tensioner, ece = tensioner + bag at high level; open and empty: nothing | DB62-DBC7 EEEE-EF47 | certain |
 | 40 | DRUCKSENSOR | 0 | D4.4 | - | - | **no code reads it** | certain |
 | 80 | (no name) | 1 | D4.5 | - | - | **no code reads it** | certain |
 
-The fitted bits control MONITORING only. The firing code E886-EB50 never reads 00D3: an uncoded circuit still gets its fire command (output bits B3/B4 at E95B, E988, E9E3, E9F3). Certain.
+The fitted bits control **monitoring only**. The firing code `E886`-`EB50` never reads `00D3`: an uncoded circuit still gets its fire command (output bits `B3`/`B4` at `E95B`, `E988`, `E9E3`, `E9F3`). Certain.
 
 ### Flag byte 1
 
 | Mask | BMW name | Car | RAM | 0 | 1 | Proof | Level |
 |---|---|---|---|---|---|---|---|
-| 01 | ERKENNUNG_SITZBELEGUNG | 1 | D4.0 | CF.0 is always 1 = passenger present, always fires. A mat signal that is seen gives fault 41 | the mat decides CF.0. Empty seat: no passenger bag and no passenger tensioner. Mat faults 3A-3E. Any faulty or missing signal counts as OCCUPIED | D460-D470 D4A7-D4D8 EF49-EF80 | certain |
-| 02 | AUSLOESEKRITERIUM | 0 = ece | D4.1 | ece: bags at the HIGH level | us: bags at the LOW level (earlier). Used for driver without buckle switch, and for the passenger without (or with unclear) buckle signal | EECE-EED7 EF2A EF40 EF61 | certain |
+| 01 | ERKENNUNG_SITZBELEGUNG | 1 | D4.0 | CF.0 is always 1 = passenger present, always fires. A mat signal that is seen gives fault 41 | the mat decides CF.0. Empty seat: no passenger bag and no passenger tensioner. Mat faults 3A-3E. Any faulty or missing signal counts as occupied | D460-D470 D4A7-D4D8 EF49-EF80 | certain |
+| 02 | AUSLOESEKRITERIUM | 0 = ece | D4.1 | ece: bags at the high level | us: bags at the low level (earlier). Used for driver without buckle switch, and for the passenger without (or with unclear) buckle signal | EECE-EED7 EF2A EF40 EF61 | certain |
 | 04 08 10 20 | SIDEBAG_LINKS, _RECHTS, _FOND_LINKS, _FOND_RECHTS | 0 | D3.4-D3.7 | - | - | **no code reads them**: all circuit loops stop at circuit 3 (E4FB, E56A, E773) | certain |
 | 40 | TRIGGERSCHALTER | 0 | D4.6 | - | - | **no code reads it** | certain |
-| 80 | KINDER_SBE | 0 | D4.7 | child-seat bits CF.1, CF.2 held at 0 = bag allowed. A child-seat signal that is seen gives fault 49 | CF.1 = 1 unless the mat says "no child seat"; CF.2 = child-seat part faulty. Either one: passenger BAG off, tensioner stays for an occupied seat (and also for an EMPTY mat when a child seat is seen, EF7B-EF82). Faults 42-45 | D473-D494 D4DC-D502 EF1C-EF82 | certain |
+| 80 | KINDER_SBE | 0 | D4.7 | child-seat bits CF.1, CF.2 held at 0 = bag allowed. A child-seat signal that is seen gives fault 49 | CF.1 = 1 unless the mat says "no child seat"; CF.2 = child-seat part faulty. Either one: passenger bag off, tensioner stays for an occupied seat (and also for an empty mat when a child seat is seen, EF7B-EF82). Faults 42-45 | D473-D494 D4DC-D502 EF1C-EF82 | certain |
 
 ### Flag byte 2
 
@@ -84,18 +84,18 @@ The fitted bits control MONITORING only. The firing code E886-EB50 never reads 0
 |---|---|---|---|---|
 | 01, 02, 04, 08, F0 | KSE_A/D, SBE_A/D, GURTSCHLOSS_A/D, ABLAUFSTEUERUNG, (no name) | 0, 1, 0, 0, F | **no code reads RAM 00D5 at all.** The seat mat is always decoded as digital (D2A3), the buckle inputs are always measured as analog (DAA8) | certain |
 
-The side-bag firing code exists (ECA5-ECD0, output chip bits B7/B8) but nothing ever sets its start flags A7.4 and A7.5: dead code in this version. Certain for direct and extended addressing; no indexed write to 00A7 was found.
+The side-bag firing code exists (`ECA5`-`ECD0`, output chip bits `B7`/`B8`) but nothing ever sets its start flags `A7.4` and `A7.5`: dead code in this version. Certain for direct and extended addressing; no indexed write to `00A7` was found.
 
 ## Which level fires which circuit
 
-00E1 is filled by EEB5 when a crash starts; ECD4 moves its bits to the fire request 0238.
+`00E1` is filled by `EEB5` when a crash starts; `ECD4` moves its bits to the fire request `0238`. The conditions below compare the delta-v integral (a running sum of acceleration) with the thresholds.
 
 | Level (in the code) | Condition | Circuits for this coding (ece, no buckles, mat) |
 |---|---|---|
 | 1 = A7.2 | integral + offset 16 > threshold | driver tensioner; passenger tensioner if occupied |
 | 2 = A7.0 | integral > threshold | none with ece (driver and passenger bag with us) |
 | 3 = A7.1 | integral > high threshold (offset 28/29/30) | driver bag; passenger bag if occupied |
-| A7.7 | integral >= 125, fixed in code (BCC1) | start of fire program E79F, no output yet |
+| A7.7 | integral >= 125, fixed in code (BCC1) | start of fire routine E79F, no output yet |
 
 The pulse times are fixed in the code and are not settings (certain).
 
@@ -109,7 +109,7 @@ The pulse times are fixed in the code and are not settings (certain).
 
 ## Seat mat signal
 
-One input (00B5.0) is sampled every 10 ms. Ten samples make one bit: 7 or more high = 1, 0-3 = 0, 4-6 = invalid. One frame is 8 bits.
+One input (`00B5.0`) is sampled every 10 ms. Ten samples make one bit: 7 or more high = 1, 0-3 = 0, 4-6 = invalid. One frame is 8 bits.
 
 | Frame | Occupied | Child-seat part | Internal flags D0 |
 |---|---|---|---|
@@ -125,11 +125,11 @@ One input (00B5.0) is sampled every 10 ms. Ten samples make one bit: 7 or more h
 - **Mat faults:** with the mat coded, `D0.0` to `D0.4` become faults `3A`, `3B`, `3C`, `3D`, `3E`.
 - **Child seat faults:** with the child seat coded, `D0.5`, `D0.2`, `D0.3`, `D0.4` become `42`, `43`, `44`, `45`.
 - **Before the first frame:** `CF` is `03` (`D28D`).
-- **Saved RAM of this car:** `CF` = `00` and `D0` = `00`, so the seat was empty and there was no fault.
+- **RAM dump of this car:** `CF` = `00` and `D0` = `00`, so the seat was empty and there was no fault.
 
 ## Belt buckle switches
 
-This car has no buckle switches coded, and the program ignores the buckle state. The seat mat decides for the passenger, and the `ece` or `us` setting decides the airbag level. The program can use the switches when they are coded. The table comes from the real firing code (`EEB5`), run in an emulator.
+This car has no buckle switches coded, and the firmware ignores the buckle state. The seat mat decides for the passenger, and the `ece` or `us` coding flag decides the airbag level. The firmware can use the switches when they are coded. The table comes from the real firing code (`EEB5`), run in an emulator (a PC program that runs the firmware instruction by instruction).
 
 | Seat | Buckle | Tensioner | Airbag, `ece` | Airbag, `us` |
 |---|---|---|---|---|
@@ -148,18 +148,18 @@ This car has no buckle switches coded, and the program ignores the buckle state.
 
 ## Job mask
 
-The mask switches each self-test job of table `F720` on or off. Bit n is in byte n/8 at place n mod 8. The program reads it at `D586`, called from `E5F2`, `E65D` and `D99E` (certain).
+The mask switches each self-test job of table `F720` on or off. Bit n is in byte n/8 at place n mod 8. The firmware reads it at `D586`, called from `E5F2`, `E65D` and `D99E` (certain).
 
-- **Off on this car:** jobs `03`, `04`, `05`, `11`, `13`, `18`, `19`.
-- **No effect:** the bits of jobs `05` and `06`, because the program calls these two directly.
-- **Empty routines:** jobs `18` and `19`.
+- **Off on this car:** self-test jobs `03`, `04`, `05`, `11`, `13`, `18`, `19`.
+- **No effect:** the bits of self-test jobs `05` and `06`, because the firmware calls these two directly.
+- **Empty routines:** self-test jobs `18` and `19`.
 - **Origin:** `0E60` is not in BMW's coding file. It equals the ROM default.
 
-| Job | Routine | First fault | Test (likely where marked) |
+| Self-test job | Routine | First fault | Test (likely where marked) |
 |---|---|---|---|
-| 00 | DBCB | 24 + circuit | igniter found but not coded |
+| 00 | DBCB | 24 + circuit | igniter (squib) found but not coded |
 | 01 | E245 | 14 + 2 x circuit | igniter resistance low / high, limits from calibration |
-| 02, 15 | DD64, DD75 | 01 | warning lamp feedback (likely) |
+| 02, 15 | DD64, DD75 | 01 | lamp feedback (likely) |
 | 03 off | DA0C | 80 | charge-up ratio test, limit 0171 (likely reserve capacitor) |
 | 04 off | E166 | 68, 69 + 3 x circuit | discharges the measured line for 37 ms and expects 78 to 96 % to remain (likely a test of the firing capacitor of the circuit) |
 | 07 | E20C | 6A + 3 x circuit | level of the same line below BF (likely the voltage of the firing capacitor). An open igniter likely does not raise it |
@@ -176,23 +176,23 @@ The mask switches each self-test job of table `F720` on or off. Bit n is in byte
 
 ## Calibration
 
-Not in BMW's coding file, no checksum, no program routine writes it on its own. Likely set in the factory for each unit.
+Not in BMW's coding file, no checksum, no firmware routine writes it on its own. Likely set in the factory for each unit.
 
 | EEPROM | RAM | Car | ROM | Use | Proof | Level |
 |---|---|---|---|---|---|---|
-| 0F0B-0F12 | 0153-015A | 47 BD, 35 B9, 35 BA, 38 C1 | 50 D8, 3F D8 x3 | circuits 0-3: lowest / highest ADC value for the igniter resistance | E277-E292, DBD9-DBEE | certain. Ohm value unknown |
+| 0F0B-0F12 | 0153-015A | 47 BD, 35 B9, 35 BA, 38 C1 | 50 D8, 3F D8 x3 | circuits 0-3: lowest / highest ADC (analog-to-digital converter: it turns a voltage into a number) value for the igniter resistance | E277-E292, DBD9-DBEE | certain. Ohm value unknown |
 | 0F13-0F1A | 015B-0162 | FF x8 | 3F D8 x4 | circuits 4-7, never tested here | circuit loops end at 3 | certain |
 | 0F1B / 0F1C | 0163 / 0164 | 7B / 83 | 80 / 80 | gain of accelerometer 1 / 2 (128 = 1.0; here 0.96 / 1.02) | A193-A19B, AED8 | certain |
-| 0F1D / 0F1E | 0165 / 0166 | 80 / 80 | 80 / 80 | zero point of accelerometer 1 / 2. Job 14 allows +-(627 / gain) counts | A189-A191, DCDB-DD5D | certain |
+| 0F1D / 0F1E | 0165 / 0166 | 80 / 80 | 80 / 80 | zero point of accelerometer 1 / 2. Self-test job 14 allows +-(627 / gain) counts | A189-A191, DCDB-DD5D | certain |
 | 0F1F-0F20 / 0F21-0F22 | 0167-016A | 4A 89 / 48 86 | 28 78 x2 | accelerometer self-test response, lowest / highest | DC64-DC84 | certain |
-| 0F23-0F24 | 016B-016C | 52 D1 | 52 D6 | job 08 level limits for circuits 0-3 | DDC2-DDC8 | certain |
+| 0F23-0F24 | 016B-016C | 52 D1 | 52 D6 | self-test job 08 level limits for circuits 0-3 | DDC2-DDC8 | certain |
 | 0F25-0F26 | 016D-016E | FF FF | 52 D6 | same, circuits 4 and up, not used here | DDD6-DDDC | certain |
 | 0F27-0F28 | 016F-0170 | FF FF | 52 D6 | no reader | xref | certain |
-| 0F29 | 0171 | 9C | 9C | limit of job 03, which is switched off | DA82 | certain |
+| 0F29 | 0171 | 9C | 9C | limit of self-test job 03, which is switched off | DA82 | certain |
 
 ## EEPROM map
 
-Writer EFBB/F0B8 works in the background, verifies each byte, and raises C4 on a write error (F21D). "Lock" = B0.6: set at power-up when 0DE2-0DE4 are not all FF (A32C). After that the general write command refuses all addresses below 0DE6 (C3A8-C3B9). This car is locked.
+Writer `EFBB`/`F0B8` works in the background, verifies each byte, and raises `C4` on a write error (`F21D`). The lock (BMW: Verriegelung) is `B0.6`: set at power-up when `0DE2`-`0DE4` are not all `FF` (`A32C`). After that the general write command refuses all addresses below `0DE6` (`C3A8`-`C3B9`). This car is locked.
 
 | Range | Content on this car | Owner | What is stored, when | Level |
 |---|---|---|---|---|
@@ -200,14 +200,14 @@ Writer EFBB/F0B8 works in the background, verifies each byte, and raises C4 on a
 | 0DB2-0DC1 | FF | crash record 1: ED03, EDC4, E837; read C6B0; search EE51, CEDE | see below | certain |
 | 0DC2-0DD1 | FF | crash record 2 | next crash | certain |
 | 0DD2-0DE1 | FF | crash record 3 | then full: no more records, firing still works, fault C2 | certain |
-| 0DE2-0DE4 | 00 00 00 | A32C; read C42D, write C45A | 3-byte stamp written once. It makes the lock. FF FF FF = "not finished", warning lamp on (A346) | certain; likely end-of-line stamp |
+| 0DE2-0DE4 | 00 00 00 | A32C; read C42D, write C45A | 3-byte stamp written once. It makes the lock. FF FF FF = "not finished", lamp on (A346) | certain; likely end-of-line stamp |
 | 0DE5 | 03 | C877 | diagnosis runs only when this is 03 | certain |
 | 0DE6-0E35 | FF | fault memory: CD83, CA5B, C909, C9 routines; clear C972 | 10 entries x 8 bytes | certain |
 | 0E36-0E4F | 001F 003F 005F 007F 009F, 00BE 1026, 00.. | operating counter: CE8D, CF6F, CFB3 | 4-byte seconds counter at 0E36 + pointer. Saved at power-off and every 2^21 s (582 h), when the pointer moves 2 bytes on | certain |
 | 0E50 | 0A | CE97, CFD5 | pointer, so the counter is at 0E40: 00BE1026h = 12 455 974 s = 3460 h. RAM: 12 462 536 s = 3462 h | certain |
 | 0E51-0E56 | 8F 01 F2 x2 | D664 | equipment flags | certain |
 | 0E57-0E5F | FF | none | free | certain |
-| 0E60-0E67 | C7 FF F5 00 x2 | D67F | job mask | certain |
+| 0E60-0E67 | C7 FF F5 00 x2 | D67F | self-test job mask | certain |
 | 0E68-0E69 | FF | none | free | certain |
 | 0E6A-0EB9, 0EBA-0F09 | set e36_7 | D62E | crash parameters | certain |
 | 0F0A | 03 | none | no reader found | unknown |
@@ -223,7 +223,7 @@ Writer EFBB/F0B8 works in the background, verifies each byte, and raises C4 on a
 | 0FF3-0FFC | xx xx xx xx xx 00.. | table F60B, block 13 | coding block 13: chassis number | certain |
 | 0FFD-0FFF | FF | none | free | certain |
 
-Coding blocks 1-12 are reached through the table at F60B (address, length); read C564, write C5E3.
+Coding blocks 1-12 are reached through the table at `F60B` (address, length); read `C564`, write `C5E3`.
 
 ### Crash record
 
@@ -231,7 +231,7 @@ Coding blocks 1-12 are reached through the table at F60B (address, length); read
 |---|---|---|
 | 0 | fire plan 00E1 (which level fires which circuit). Bits: 04 driver tensioner and 08 passenger tensioner at level 1, 01 driver bag and 02 passenger bag at level 2, 10 driver bag and 20 passenger bag at level 3. This car gives 3C with an occupied seat | ED12 |
 | 1-3 | operating counter / 2 (2 s steps) | ED19-ED65 |
-| 4 | ms from start of the fire program to level 1 (tensioner) | EB65 |
+| 4 | ms from start of the fire routine to level 1 (tensioner) | EB65 |
 | 5 | ms to level 2 | EB7A |
 | 6 | ms to level 3 (high) | EB8F |
 | 7 | AA = rear impact seen | EBA4 |
@@ -255,17 +255,17 @@ Bytes 0-3 are written at once when a level is reached, 4-14 at the end. Times ho
 
 ### Stop reasons
 
-Byte `0FB7` starts as `FF`. A stop clears its bit, so a bit of 0 means that this stop happened at some time.
+Byte `0FB7` starts as `FF`. A stop (a deliberate halt followed by a reset) clears its bit, so a bit of 0 means that this stop happened at some time.
 
 | Bit | Source | Meaning |
 |---|---|---|
 | 0 | A4F7 | stack guard overwritten |
 | 1 | A504 | 1 ms task ran too long |
 | 2 / 3 | AA02 / AB2B | output chip did not answer right, three tries |
-| 4 | E4B9 | start sequence came back where it must not |
+| 4 | E4B9 | start-up (boot) sequence came back where it must not |
 | **5** | **D9CB** | **accelerometer self-test: wait for input 1006.7 took longer than 200 ms. This bit is 0 on this car: the stop happened** |
 | 6 | E15F | clock / timer test failed |
-| 7 | A170 | stop during early start |
+| 7 | A170 | stop during early start-up |
 
 Bit 5 is history without a date. The fault memory of this car is empty, so it is not an active fault.
 
