@@ -40,6 +40,7 @@ disassembly listing. [NOTICE.md](NOTICE.md) says exactly what is here and what i
 | Question | Page |
 |---|---|
 | Which commands does the module answer, and what are the frames? | [Diagnosis](docs/04-diagnosis.md#frame-layouts) |
+| How do I decode an answer byte by byte: identity, faults, status, coding, lock, crash record? | [Diagnosis](docs/04-diagnosis.md#decoding-the-answers) |
 | How do I read the RAM, the EEPROM and the firmware out of my module? | [Diagnosis](docs/04-diagnosis.md#reading-the-memory) |
 | What does each EEPROM byte mean? | [Settings and memory](docs/03-settings-memory.md#eeprom-map) |
 | What is in a crash record? | [Settings and memory](docs/03-settings-memory.md#crash-record) |
@@ -93,7 +94,7 @@ the text is that car.
 
 - **Report your module.** Open an issue of the type *Report your module* with the output of `scan.py`. It holds no chassis number and no serial number.
 - **A photo of an open ZAE2 board**, with the markings of the two accelerometers, would settle the size of one acceleration count.
-- **A K-line trace** of a fault read (`04`) on a module with a stored fault would settle the layout of the time bytes.
+- **A K-line trace** of a fault read (`04`) and a status read (`0B`) on a module with a stored fault would confirm the decoding on real hardware. So far it rests on the code and the emulator.
 - The [open questions](docs/01-overview.md#not-known-yet) list the rest.
 
 Do not post memory files, firmware or BMW documents in this repository.

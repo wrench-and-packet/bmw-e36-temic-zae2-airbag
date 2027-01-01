@@ -1,114 +1,114 @@
-code,subject,meaning,class,lamp
-01,Warning lamp,open or short to ground,08,none
-02,Warning lamp,short to battery,08,none
-03,Supply,voltage too low,10,on while present
-04,Circuit 0 driver airbag,short to ground,01,"on when stored, until the memory is cleared"
-05,Circuit 0 driver airbag,short to battery,01,"on when stored, until the memory is cleared"
-06,Circuit 1 driver tensioner,short to ground,01,"on when stored, until the memory is cleared"
-07,Circuit 1 driver tensioner,short to battery,01,"on when stored, until the memory is cleared"
-08,Circuit 2 passenger tensioner,short to ground,01,"on when stored, until the memory is cleared"
-09,Circuit 2 passenger tensioner,short to battery,01,"on when stored, until the memory is cleared"
-0A,Circuit 3 passenger airbag,short to ground,01,"on when stored, until the memory is cleared"
-0B,Circuit 3 passenger airbag,short to battery,01,"on when stored, until the memory is cleared"
-0C,Circuit 4 left side airbag,short to ground,01,"on when stored, until the memory is cleared"
-0D,Circuit 4 left side airbag,short to battery,01,"on when stored, until the memory is cleared"
-0E,Circuit 5 right side airbag,short to ground,01,"on when stored, until the memory is cleared"
-0F,Circuit 5 right side airbag,short to battery,01,"on when stored, until the memory is cleared"
-10,Circuit 6 left head airbag,short to ground,01,"on when stored, until the memory is cleared"
-11,Circuit 6 left head airbag,short to battery,01,"on when stored, until the memory is cleared"
-12,Circuit 7 right head airbag,short to ground,01,"on when stored, until the memory is cleared"
-13,Circuit 7 right head airbag,short to battery,01,"on when stored, until the memory is cleared"
-14,Circuit 0 driver airbag,resistance low,01,"on when stored, until the memory is cleared"
-15,Circuit 0 driver airbag,resistance high,01,"on when stored, until the memory is cleared"
-16,Circuit 1 driver tensioner,resistance low,01,"on when stored, until the memory is cleared"
-17,Circuit 1 driver tensioner,resistance high,01,"on when stored, until the memory is cleared"
-18,Circuit 2 passenger tensioner,resistance low,01,"on when stored, until the memory is cleared"
-19,Circuit 2 passenger tensioner,resistance high,01,"on when stored, until the memory is cleared"
-1A,Circuit 3 passenger airbag,resistance low,01,"on when stored, until the memory is cleared"
-1B,Circuit 3 passenger airbag,resistance high,01,"on when stored, until the memory is cleared"
-1C,Circuit 4 left side airbag,resistance low,01,"on when stored, until the memory is cleared"
-1D,Circuit 4 left side airbag,resistance high,01,"on when stored, until the memory is cleared"
-1E,Circuit 5 right side airbag,resistance low,01,"on when stored, until the memory is cleared"
-1F,Circuit 5 right side airbag,resistance high,01,"on when stored, until the memory is cleared"
-20,Circuit 6 left head airbag,resistance low,01,"on when stored, until the memory is cleared"
-21,Circuit 6 left head airbag,resistance high,01,"on when stored, until the memory is cleared"
-22,Circuit 7 right head airbag,resistance low,01,"on when stored, until the memory is cleared"
-23,Circuit 7 right head airbag,resistance high,01,"on when stored, until the memory is cleared"
-24,Circuit 0 driver airbag,fitted but not coded,01,"on when stored, until the memory is cleared"
-25,Circuit 1 driver tensioner,fitted but not coded,01,"on when stored, until the memory is cleared"
-26,Circuit 2 passenger tensioner,fitted but not coded,01,"on when stored, until the memory is cleared"
-27,Circuit 3 passenger airbag,fitted but not coded,01,"on when stored, until the memory is cleared"
-28,Circuit 4 left side airbag,fitted but not coded,01,"on when stored, until the memory is cleared"
-29,Circuit 5 right side airbag,fitted but not coded,01,"on when stored, until the memory is cleared"
-2A,Circuit 6 left head airbag,fitted but not coded,01,"on when stored, until the memory is cleared"
-2B,Circuit 7 right head airbag,fitted but not coded,01,"on when stored, until the memory is cleared"
-2C,Driver buckle switch,short to ground,01,"on when stored, until the memory is cleared"
-2D,Driver buckle switch,not readable,01,"on when stored, until the memory is cleared"
-2E,Driver buckle switch,short to battery,01,"on when stored, until the memory is cleared"
-2F,Passenger buckle switch,short to ground,01,"on when stored, until the memory is cleared"
-30,Passenger buckle switch,not readable,01,"on when stored, until the memory is cleared"
-31,Passenger buckle switch,short to battery,01,"on when stored, until the memory is cleared"
-32,Driver buckle switch,seen but not coded,01,"on when stored, until the memory is cleared"
-33,Passenger buckle switch,seen but not coded,01,"on when stored, until the memory is cleared"
-34,Left side sensor,line fault,02,on when stored
-35,Left side sensor,wrong settings,01,"on when stored, until the memory is cleared"
-37,Right side sensor,line fault,02,on when stored
-38,Right side sensor,wrong settings,01,"on when stored, until the memory is cleared"
-3A,Seat mat,value low,01,"on when stored, until the memory is cleared"
-3B,Seat mat,value high,01,"on when stored, until the memory is cleared"
-3C,Seat mat,no communication,01,"on when stored, until the memory is cleared"
-3D,Seat mat,short to ground,01,"on when stored, until the memory is cleared"
-3E,Seat mat,short to battery,01,"on when stored, until the memory is cleared"
-3F,Seat mat (analog type),leak,01,"on when stored, until the memory is cleared"
-40,Seat mat (analog type),short,01,"on when stored, until the memory is cleared"
-41,Seat mat,seen but not coded,01,"on when stored, until the memory is cleared"
-42,Child seat,faulty,01,"on when stored, until the memory is cleared"
-43,Child seat,no communication,01,"on when stored, until the memory is cleared"
-44,Child seat,short to ground,01,"on when stored, until the memory is cleared"
-45,Child seat,short to battery,01,"on when stored, until the memory is cleared"
-46,Child seat (analog type),short to ground,01,"on when stored, until the memory is cleared"
-47,Child seat (analog type),resistance,01,"on when stored, until the memory is cleared"
-48,Child seat (analog type),short to battery,01,"on when stored, until the memory is cleared"
-49,Child seat,seen but not coded,01,"on when stored, until the memory is cleared"
-55,Left side sensor,no communication,10,on while present
-56,Left side sensor,reports a fault,10,on while present
-57,Right side sensor,no communication,10,on while present
-58,Right side sensor,reports a fault,10,on while present
-64,Internal: accelerometer self-test (job 0D),sensor 1 outside its limits (code 1 of 2),01,"on when stored, until the memory is cleared"
-65,Internal: accelerometer self-test (job 0D),sensor 1 outside its limits (code 2 of 2),01,"on when stored, until the memory is cleared"
-66,Internal: accelerometer self-test (job 0D),sensor 2 outside its limits (code 1 of 2),01,"on when stored, until the memory is cleared"
-67,Internal: accelerometer self-test (job 0D),sensor 2 outside its limits (code 2 of 2),01,"on when stored, until the memory is cleared"
-68,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 0 (code 1 of 3),01,"on when stored, until the memory is cleared"
-69,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 0 (code 2 of 3),01,"on when stored, until the memory is cleared"
-6A,"Internal: line level test (job 07), likely the firing capacitor",circuit 0: level too low,10,on while present
-6B,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 1 (code 1 of 3),10,on while present
-6C,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 1 (code 2 of 3),10,on while present
-6D,"Internal: line level test (job 07), likely the firing capacitor",circuit 1: level too low,10,on while present
-6E,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 2 (code 1 of 3),10,on while present
-6F,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 2 (code 2 of 3),10,on while present
-70,"Internal: line level test (job 07), likely the firing capacitor",circuit 2: level too low,10,on while present
-71,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 3 (code 1 of 3),10,on while present
-72,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 3 (code 2 of 3),10,on while present
-73,"Internal: line level test (job 07), likely the firing capacitor",circuit 3: level too low,10,on while present
-74,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 4 (code 1 of 3),10,on while present
-75,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 4 (code 2 of 3),10,on while present
-76,"Internal: line level test (job 07), likely the firing capacitor",circuit 4: level too low,10,on while present
-77,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 5 (code 1 of 3),10,on while present
-78,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 5 (code 2 of 3),10,on while present
-79,"Internal: line level test (job 07), likely the firing capacitor",circuit 5: level too low,10,on while present
-7A,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 6 (code 1 of 3),10,on while present
-7B,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 6 (code 2 of 3),10,on while present
-7C,"Internal: line level test (job 07), likely the firing capacitor",circuit 6: level too low,10,on while present
-7D,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 7 (code 1 of 3),10,on while present
-7E,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 7 (code 2 of 3),10,on while present
-7F,"Internal: line level test (job 07), likely the firing capacitor",circuit 7: level too low,10,on while present
-80,"Internal: charge-up test (job 03, off)",failed,01,"on when stored, until the memory is cleared"
-82,Internal: accelerometer zero point (job 14),failed (first of 2 codes),01,"on when stored, until the memory is cleared"
-83,Internal: accelerometer zero point (job 14),failed (second of 2 codes),01,"on when stored, until the memory is cleared"
-88,"Internal: input 1006.6 (jobs 11 off, 12)",failed,01,"on when stored, until the memory is cleared"
-8A,"Internal: output stages (jobs 09, 0A, 0B, 13 off)",failed,01,"on when stored, until the memory is cleared"
-9A,"Internal: output stages (jobs 09, 0A, 0B, 13 off)",failed,01,"on when stored, until the memory is cleared"
-C2,Internal: crash memory (job 16),"full, or a record has error bits",01,"on when stored, until the memory is cleared"
-C3,Internal: settings (start),"the two copies differ, or the checksum is wrong",01,"on when stored, until the memory is cleared"
-C4,Internal: EEPROM (main loop),write error,10,on while present
-C8,Internal: clock and timer (job 06),test failed,unknown,not known
+code,subject,meaning,class,lamp,location_group,location_mask,status_byte,status_mask
+01,Warning lamp,open or short to ground,08,none,02,04,14,10
+02,Warning lamp,short to battery,08,none,02,10,14,08
+03,Supply,voltage too low,10,on while present,03,20,14,20
+04,Circuit 0 driver airbag,short to ground,01,"on when stored, until the memory is cleared",04,08,0,10
+05,Circuit 0 driver airbag,short to battery,01,"on when stored, until the memory is cleared",04,10,0,08
+06,Circuit 1 driver tensioner,short to ground,01,"on when stored, until the memory is cleared",05,08,1,10
+07,Circuit 1 driver tensioner,short to battery,01,"on when stored, until the memory is cleared",05,10,1,08
+08,Circuit 2 passenger tensioner,short to ground,01,"on when stored, until the memory is cleared",06,08,2,10
+09,Circuit 2 passenger tensioner,short to battery,01,"on when stored, until the memory is cleared",06,10,2,08
+0A,Circuit 3 passenger airbag,short to ground,01,"on when stored, until the memory is cleared",07,08,3,10
+0B,Circuit 3 passenger airbag,short to battery,01,"on when stored, until the memory is cleared",07,10,3,08
+0C,Circuit 4 left side airbag,short to ground,01,"on when stored, until the memory is cleared",08,08,4,10
+0D,Circuit 4 left side airbag,short to battery,01,"on when stored, until the memory is cleared",08,10,4,08
+0E,Circuit 5 right side airbag,short to ground,01,"on when stored, until the memory is cleared",09,08,5,10
+0F,Circuit 5 right side airbag,short to battery,01,"on when stored, until the memory is cleared",09,10,5,08
+10,Circuit 6 left head airbag,short to ground,01,"on when stored, until the memory is cleared",0A,08,6,10
+11,Circuit 6 left head airbag,short to battery,01,"on when stored, until the memory is cleared",0A,10,6,08
+12,Circuit 7 right head airbag,short to ground,01,"on when stored, until the memory is cleared",0B,08,7,10
+13,Circuit 7 right head airbag,short to battery,01,"on when stored, until the memory is cleared",0B,10,7,08
+14,Circuit 0 driver airbag,resistance low,01,"on when stored, until the memory is cleared",04,20,0,20
+15,Circuit 0 driver airbag,resistance high,01,"on when stored, until the memory is cleared",04,40,0,40
+16,Circuit 1 driver tensioner,resistance low,01,"on when stored, until the memory is cleared",05,20,1,20
+17,Circuit 1 driver tensioner,resistance high,01,"on when stored, until the memory is cleared",05,40,1,40
+18,Circuit 2 passenger tensioner,resistance low,01,"on when stored, until the memory is cleared",06,20,2,20
+19,Circuit 2 passenger tensioner,resistance high,01,"on when stored, until the memory is cleared",06,40,2,40
+1A,Circuit 3 passenger airbag,resistance low,01,"on when stored, until the memory is cleared",07,20,3,20
+1B,Circuit 3 passenger airbag,resistance high,01,"on when stored, until the memory is cleared",07,40,3,40
+1C,Circuit 4 left side airbag,resistance low,01,"on when stored, until the memory is cleared",08,20,4,20
+1D,Circuit 4 left side airbag,resistance high,01,"on when stored, until the memory is cleared",08,40,4,40
+1E,Circuit 5 right side airbag,resistance low,01,"on when stored, until the memory is cleared",09,20,5,20
+1F,Circuit 5 right side airbag,resistance high,01,"on when stored, until the memory is cleared",09,40,5,40
+20,Circuit 6 left head airbag,resistance low,01,"on when stored, until the memory is cleared",0A,20,6,20
+21,Circuit 6 left head airbag,resistance high,01,"on when stored, until the memory is cleared",0A,40,6,40
+22,Circuit 7 right head airbag,resistance low,01,"on when stored, until the memory is cleared",0B,20,7,20
+23,Circuit 7 right head airbag,resistance high,01,"on when stored, until the memory is cleared",0B,40,7,40
+24,Circuit 0 driver airbag,fitted but not coded,01,"on when stored, until the memory is cleared",04,00,0,80
+25,Circuit 1 driver tensioner,fitted but not coded,01,"on when stored, until the memory is cleared",05,00,1,80
+26,Circuit 2 passenger tensioner,fitted but not coded,01,"on when stored, until the memory is cleared",06,00,2,80
+27,Circuit 3 passenger airbag,fitted but not coded,01,"on when stored, until the memory is cleared",07,00,3,80
+28,Circuit 4 left side airbag,fitted but not coded,01,"on when stored, until the memory is cleared",08,00,4,80
+29,Circuit 5 right side airbag,fitted but not coded,01,"on when stored, until the memory is cleared",09,00,5,80
+2A,Circuit 6 left head airbag,fitted but not coded,01,"on when stored, until the memory is cleared",0A,00,6,80
+2B,Circuit 7 right head airbag,fitted but not coded,01,"on when stored, until the memory is cleared",0B,00,7,80
+2C,Driver buckle switch,short to ground,01,"on when stored, until the memory is cleared",10,08,10,04
+2D,Driver buckle switch,not readable,01,"on when stored, until the memory is cleared",10,01,10,02
+2E,Driver buckle switch,short to battery,01,"on when stored, until the memory is cleared",10,10,10,01
+2F,Passenger buckle switch,short to ground,01,"on when stored, until the memory is cleared",11,08,10,40
+30,Passenger buckle switch,not readable,01,"on when stored, until the memory is cleared",11,01,10,20
+31,Passenger buckle switch,short to battery,01,"on when stored, until the memory is cleared",11,10,10,10
+32,Driver buckle switch,seen but not coded,01,"on when stored, until the memory is cleared",10,00,10,08
+33,Passenger buckle switch,seen but not coded,01,"on when stored, until the memory is cleared",11,00,10,80
+34,Left side sensor,line fault,02,on when stored,12,00,11,01
+35,Left side sensor,wrong settings,01,"on when stored, until the memory is cleared",13,00,11,02
+37,Right side sensor,line fault,02,on when stored,15,00,11,08
+38,Right side sensor,wrong settings,01,"on when stored, until the memory is cleared",16,00,11,10
+3A,Seat mat,value low,01,"on when stored, until the memory is cleared",18,20,12,01
+3B,Seat mat,value high,01,"on when stored, until the memory is cleared",18,40,12,02
+3C,Seat mat,no communication,01,"on when stored, until the memory is cleared",18,00,12,04
+3D,Seat mat,short to ground,01,"on when stored, until the memory is cleared",18,08,12,08
+3E,Seat mat,short to battery,01,"on when stored, until the memory is cleared",18,10,12,10
+3F,Seat mat (analog type),leak,01,"on when stored, until the memory is cleared",19,01,12,20
+40,Seat mat (analog type),short,01,"on when stored, until the memory is cleared",19,04,12,40
+41,Seat mat,seen but not coded,01,"on when stored, until the memory is cleared",1A,00,12,80
+42,Child seat,faulty,01,"on when stored, until the memory is cleared",1F,00,13,01
+43,Child seat,no communication,01,"on when stored, until the memory is cleared",1B,00,13,04
+44,Child seat,short to ground,01,"on when stored, until the memory is cleared",1B,08,13,08
+45,Child seat,short to battery,01,"on when stored, until the memory is cleared",1B,10,13,10
+46,Child seat (analog type),short to ground,01,"on when stored, until the memory is cleared",1C,08,14,01
+47,Child seat (analog type),resistance,01,"on when stored, until the memory is cleared",1C,01,14,02
+48,Child seat (analog type),short to battery,01,"on when stored, until the memory is cleared",1C,10,14,04
+49,Child seat,seen but not coded,01,"on when stored, until the memory is cleared",1D,00,13,20
+55,Left side sensor,no communication,10,on while present,20,00,11,40
+56,Left side sensor,reports a fault,10,on while present,14,00,11,04
+57,Right side sensor,no communication,10,on while present,21,00,11,80
+58,Right side sensor,reports a fault,10,on while present,17,00,11,20
+64,Internal: accelerometer self-test (job 0D),sensor 1 outside its limits (code 1 of 2),01,"on when stored, until the memory is cleared",01,00,,
+65,Internal: accelerometer self-test (job 0D),sensor 1 outside its limits (code 2 of 2),01,"on when stored, until the memory is cleared",01,00,,
+66,Internal: accelerometer self-test (job 0D),sensor 2 outside its limits (code 1 of 2),01,"on when stored, until the memory is cleared",01,00,,
+67,Internal: accelerometer self-test (job 0D),sensor 2 outside its limits (code 2 of 2),01,"on when stored, until the memory is cleared",01,00,,
+68,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 0 (code 1 of 3),01,"on when stored, until the memory is cleared",01,00,,
+69,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 0 (code 2 of 3),01,"on when stored, until the memory is cleared",01,00,,
+6A,"Internal: line level test (job 07), likely the firing capacitor",circuit 0: level too low,10,on while present,01,00,,
+6B,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 1 (code 1 of 3),10,on while present,01,00,,
+6C,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 1 (code 2 of 3),10,on while present,01,00,,
+6D,"Internal: line level test (job 07), likely the firing capacitor",circuit 1: level too low,10,on while present,01,00,,
+6E,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 2 (code 1 of 3),10,on while present,01,00,,
+6F,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 2 (code 2 of 3),10,on while present,01,00,,
+70,"Internal: line level test (job 07), likely the firing capacitor",circuit 2: level too low,10,on while present,01,00,,
+71,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 3 (code 1 of 3),10,on while present,01,00,,
+72,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 3 (code 2 of 3),10,on while present,01,00,,
+73,"Internal: line level test (job 07), likely the firing capacitor",circuit 3: level too low,10,on while present,01,00,,
+74,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 4 (code 1 of 3),10,on while present,01,00,,
+75,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 4 (code 2 of 3),10,on while present,01,00,,
+76,"Internal: line level test (job 07), likely the firing capacitor",circuit 4: level too low,10,on while present,01,00,,
+77,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 5 (code 1 of 3),10,on while present,01,00,,
+78,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 5 (code 2 of 3),10,on while present,01,00,,
+79,"Internal: line level test (job 07), likely the firing capacitor",circuit 5: level too low,10,on while present,01,00,,
+7A,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 6 (code 1 of 3),10,on while present,01,00,,
+7B,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 6 (code 2 of 3),10,on while present,01,00,,
+7C,"Internal: line level test (job 07), likely the firing capacitor",circuit 6: level too low,10,on while present,01,00,,
+7D,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 7 (code 1 of 3),10,on while present,01,00,,
+7E,"Internal: discharge test (job 04, off), likely the firing capacitor",circuit 7 (code 2 of 3),10,on while present,01,00,,
+7F,"Internal: line level test (job 07), likely the firing capacitor",circuit 7: level too low,10,on while present,01,00,,
+80,"Internal: charge-up test (job 03, off)",failed,01,"on when stored, until the memory is cleared",01,00,,
+82,Internal: accelerometer zero point (job 14),failed (first of 2 codes),01,"on when stored, until the memory is cleared",01,00,,
+83,Internal: accelerometer zero point (job 14),failed (second of 2 codes),01,"on when stored, until the memory is cleared",01,00,,
+88,"Internal: input 1006.6 (jobs 11 off, 12)",failed,01,"on when stored, until the memory is cleared",01,00,,
+8A,"Internal: output stages (jobs 09, 0A, 0B, 13 off)",failed,01,"on when stored, until the memory is cleared",01,00,,
+9A,"Internal: output stages (jobs 09, 0A, 0B, 13 off)",failed,01,"on when stored, until the memory is cleared",01,00,,
+C2,Internal: crash memory (job 16),"full, or a record has error bits",01,"on when stored, until the memory is cleared",01,00,,
+C3,Internal: settings (start),"the two copies differ, or the checksum is wrong",01,"on when stored, until the memory is cleared",01,00,,
+C4,Internal: EEPROM (main loop),write error,10,on while present,01,00,,
+C8,Internal: clock and timer (job 06),test failed,unknown,not known,01,00,,
