@@ -121,11 +121,11 @@ Every frame is address, length, then command (request) or status (answer), then 
 |---|---|---|---|
 | `00` | `A4 04 00 A0` | `A4 10 A0` + 12 bytes + check | The 12 bytes are EEPROM `0FDD`-`0FE8` |
 | `04` | `A4 05 04 ii` + check | `ii` = `00`: `A4 05 A0 cc` + check. `ii` = 1 to `cc`: `A4 0E A0` + 10 bytes + check | `cc` = number of stored faults. `ii` above `cc` gives status `B0`. The 10 bytes: `cc`, two location bytes, the repeat count, then two time values of 3 bytes each, in seconds: the time since the fault first appeared, and the time since it went away (`00 00 00` while it is still present). The time values are read from the code; their byte order is likely. No fault frame was logged on this car: its fault memory is empty |
-| `06` | `A4 07 06 hh ll nn` + check | `A4` len `A0` + `nn` bytes + check | `hh ll` = address, high byte first. `nn` = 1 to `10` (16). More gives `B0`. Needs login |
-| `08` | `A4 05 08 bb` + check | `A4` len `A0 bb` + block + check | `bb` = block `01` to `0D`. Other values give `B0`. Block lengths are in the table below |
+| `06` | `A4 07 06 hh ll nn` + check | `A4` len `A0` + `nn` bytes + check, len = `nn` + 4 | `hh ll` = address, high byte first. `nn` = 1 to `10` (16). More gives `B0`. Needs login |
+| `08` | `A4 05 08 bb` + check | `A4` len `A0 bb` + block + check, len = block length + 5 | `bb` = block `01` to `0D`. Other values give `B0`. Block lengths are in the table below |
 | `0B` | `A4 04 0B AB` | `A4 14 A0` + 16 bytes + check | See Status bytes |
 | `0E` | `A4 04 0E AE` | `A4 07 A0` + 3 bytes + check | The lock, EEPROM `0DE2`-`0DE4` |
-| `80` | `A4 05 80 rr` + check | `A4 14 A0` + 16 bytes + check | `rr` = record `01` to `03`. Other values give `B0`. Needs login |
+| `80` | `A4 05 80 rr` + check | `A4 15 A0 rr` + 16 bytes + check | `rr` = record `01` to `03`. Other values give `B0`. Needs login |
 | `90` | `A4 06 90 FF FF 32` | `A4 04 A0 00` | Any other two bytes give `B0` |
 | `9E` | `A4 04 9E 3E` | `A4 04 A0 00` | Keeps the session, keeps the login |
 | `9F` | `A4 04 9F 3F` | `A4 04 A0 00` | Ends the session and the login |
@@ -152,6 +152,64 @@ The write commands `07`, `09`, `0F` and `81` get no frame layout here; their lay
 **Fault location bytes**
 
 For a code below `64`, command `04` returns a pair of bytes, group and bit mask, from a table in the firmware (the program in the module). The tester turns the pair into its fault text. Examples, certain: code `01` gives `02`, `04`; code `03` gives `03`, `20`; code `04` gives `04`, `08`; code `14` gives `04`, `20`; code `15` gives `04`, `40`. For a code from `64` up it returns group `01` and mask `00`, which is why the tester shows one text for all of them.
+
+### Answer bytes
+
+What the data bytes of each answer mean. The bytes are counted from 0, after the status byte `A0`. "This car" gives the value that was read on this car.
+
+**`00` identity, 12 bytes.** The digits are packed two per byte (BCD).
+
+| Byte | Content | This car |
+|---|---|---|
+| 0 to 3 | Part number, 7 digits. The first digit of byte 0 is not part of it | `88 37 47 98` = 8374798 |
+| 4 | Hardware number | `02` |
+| 5 | Coding index | `05` |
+| 6 | Diagnosis index | `05` |
+| 7 | Bus index | `00` |
+| 8, 9 | Week and year of manufacture | `48 97` = week 48 of 1997 |
+| 10 | Supplier | `24` = Temic |
+| 11 | Software number | `38` |
+
+The byte range is certain. The field names come from BMW's diagnosis data (likely).
+
+**`04` fault read.** With index `00` the answer has 1 byte: the number of stored faults. With index 1 and up it has 10 bytes for that fault.
+
+| Byte | Content | Level |
+|---|---|---|
+| 0 | Number of stored faults | Certain |
+| 1 | Fault location, group. `01` for every code from `64` up | Certain |
+| 2 | Fault location, bit mask. `00` for a code from `64` up. Two flag bits are added: `80` when the repeat count is not 0, and `02` when the live fault table does not mark the fault as present | Bits certain. "Not present now" for `02` is likely |
+| 3 | Repeat count of the fault entry | Certain |
+| 4 to 6 | Seconds since the fault first appeared | Certain, byte order likely |
+| 7 to 9 | Seconds since the fault went away. `00 00 00` while it is still present | Certain, byte order likely |
+
+The answer does not hold the internal fault code itself. Read the fault entry with command `06` to get it: see [Fault entry](03-settings-memory.md#fault-entry).
+
+**`05` fault clear, no data.** The answer is `A4 04 A0 00`. Status `A2` means refused: the module is busy, or the lock is set and a code of `64` or higher is stored.
+
+**`06` memory read, `nn` bytes.** The raw bytes from the address upward, lowest address first.
+
+**`08` coding block read.** Byte 0 repeats the block number. The block follows.
+
+| Block | Bytes after the block number | This car |
+|---|---|---|
+| 1 | 0 to 2: the three equipment flag bytes, copy 1. 3 to 5: copy 2. Bits: [Equipment flags](03-settings-memory.md#equipment-flags) | `8F 01 F2 8F 01 F2` |
+| 2 | 0: series. 1 to 3: coding date as day, month, year. 4 to 9: not named | `04` = E36, `15 01 98`, then `00 10 00 00 00 00` |
+| 3 to 7 | The crash parameter set, copy 1, 16 bytes per block: offsets 0-15, 16-31, 32-47, 48-63, 64-79. Bytes: [Every crash setting](02-crash-detection.md#every-crash-setting) | BMW set `e36_7` |
+| 8 to 12 | The same for copy 2 | Equal to copy 1 |
+| 13 | 0 to 4: the last 7 characters of the chassis number, two letters as text and then five digits packed two per byte. 5 to 9: `00` | Not shown |
+
+**`0B` status, 16 bytes.** One bit per fault location, and the live state in byte 15: see [Status bytes](#status-bytes).
+
+**`0E` lock read, 3 bytes.** EEPROM `0DE2`-`0DE4`. `FF FF FF` means not locked. Any other value means locked. This car: `00 00 00`. What the factory writes into the three bytes is not known (likely a stamp at the end of the production line).
+
+**`80` crash record read.** Byte 0 repeats the record number. Then come the 16 bytes of the record: fire plan, time stamp, the ms to each level, the flags and the end marks. Each byte is in [Crash record](03-settings-memory.md#crash-record). 16 x `FF` means that the record is empty, as all three are on this car.
+
+**`90` login, `9E` keep-alive, `9F` end: no data.** The answer is `A4 04 A0 00`.
+
+**Write commands `07`, `09`, `0F`, `81`: no data.** The answer holds only the status: `A0` done, `A2` refused, `B0` wrong parameter, `B1` write or check failed.
+
+**Refusals.** Any command can answer with another status than `A0`: see the status table in [In short](#in-short). The data after such a status has no meaning.
 
 ## Reading the memory
 
