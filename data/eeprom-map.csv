@@ -1,0 +1,32 @@
+start,end,content,meaning,confidence
+0D80,0DB1,unused,no routine uses it; only the general read/write command reaches it,certain
+0DB2,0DC1,crash record 1,16 bytes; see the crash record table in docs/03-settings-memory.md,certain
+0DC2,0DD1,crash record 2,same layout as record 1,certain
+0DD2,0DE1,crash record 3,"when full: no more records, firing still works, fault C2",certain
+0DE2,0DE4,lock stamp,3-byte stamp written once; it makes the lock; FF FF FF = not finished and warning lamp on,certain
+0DE5,0DE5,diagnosis enable,diagnosis runs only when this is 03,certain
+0DE6,0E35,fault memory,10 entries of 8 bytes,certain
+0E36,0E4F,operating counter,4-byte seconds counter at 0E36 + pointer; saved at power-off and every 2^21 s,certain
+0E50,0E50,counter pointer,offset of the current counter from 0E36,certain
+0E51,0E53,"equipment flags, copy 1",which parts the car has; ece or us,certain
+0E54,0E56,"equipment flags, copy 2",same as copy 1,certain
+0E57,0E5F,free,,certain
+0E60,0E63,"job mask, copy 1",which self-tests run,certain
+0E64,0E67,"job mask, copy 2",same as copy 1,certain
+0E68,0E69,free,,certain
+0E6A,0EB9,"crash parameters, copy 1",80 bytes; last two are the checksum,certain
+0EBA,0F09,"crash parameters, copy 2",same as copy 1,certain
+0F0A,0F0A,unknown,no reader found,unknown
+0F0B,0F29,"calibration, copy 1",31 bytes; limits and gains of this one unit,certain
+0F2A,0F2A,free,,certain
+0F2B,0F49,"calibration, copy 2",same as copy 1,certain
+0F4A,0F5E,two ASCII numbers,likely the serial numbers of the two accelerometers; no code reads them,likely
+0F5F,0FB6,free,,certain
+0FB7,0FB7,stop reasons,a cleared bit means the event happened; it stays cleared,certain
+0FB8,0FBE,free,,certain
+0FBF,0FC8,ASCII code,likely a chip or lot number,likely
+0FC9,0FDC,free,,certain
+0FDD,0FE8,identity answer,12 bytes: part number; build week and year; software,certain (range); field names likely
+0FE9,0FF2,coding block 2,series and coding date,certain
+0FF3,0FFC,coding block 13,chassis number (private),certain
+0FFD,0FFF,free,,certain

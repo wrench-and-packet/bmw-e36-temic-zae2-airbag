@@ -1,0 +1,64 @@
+BMW E36/Z3 ZAE2 airbag module - EEPROM read-out
+
+Identity
+  part number   : 88374798  (BMW 8374798)
+  build         : week 01 / year 99
+  software      : 38
+  coding date   : 01.01.99 (series 04)
+
+Lock            : SET (crash records are protected)
+Diagnosis enable: yes (0DE5 = 03)
+
+Copies (each block is stored twice)
+  equipment flags  : equal
+  job mask         : equal
+  calibration      : equal
+  crash parameters : equal
+
+Crash parameters
+  copy 1 checksum : OK (sum 0001, stored 0001)
+  copy 2 checksum : OK (sum 0001, stored 0001)
+
+Equipment (flags 3F 81 00)
+  circuits fitted   : Driver airbag, Driver tensioner, Passenger tensioner, Passenger airbag
+  airbag level      : ECE (high threshold)
+  seat-occupancy mat: coded
+  child-seat (SBE)  : coded
+  driver buckle sw  : coded
+  passenger buckle  : coded
+  side airbags      : none
+
+Self-test jobs (mask FF FF F7 03, in use FF FF F7 03)
+  off: 13
+
+Accelerometers
+  gain  : #1 1.00   #2 1.00  (128 = 1.00)
+  zero  : #1 80     #2 80
+
+Operating time  : 3600000 s = 1000 hours
+
+Fault memory (10 places)
+  [16] Circuit 1 driver tensioner: resistance low  x3  gone
+       first seen at 200.0 h, gone at 201.0 h
+       class 01, lamp: on when stored, until the memory is cleared
+  [3C] Seat mat: no communication  x1  PRESENT now
+       first seen at 900.0 h
+       class 01, lamp: on when stored, until the memory is cleared
+
+Crash records (3 places)
+  record 1
+    at operating time : 500.0 h (1800000 s)
+    fire plan 3C      : driver tensioner (level 1), passenger tensioner (level 1), driver airbag (level 3), passenger airbag (level 3)
+    to level 1        : 12 ms
+    to level 2        : 20 ms
+    to level 3        : 25 ms
+    rear impact       : no
+    side bags L / R   : no / no
+    input 1006.6 after: 5 ms
+    current time      : driver airbag 6 ms, passenger airbag 6 ms
+    flags 20          : passenger seat occupied
+    complete mark yes, end mark yes
+  Times are the low byte only (0-255 ms).
+
+Stop reasons (0FB7 = FD, history without a date)
+  bit 1: 1 ms task ran too long

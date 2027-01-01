@@ -1,0 +1,7 @@
+dump/*
+!dump/README.md
+tools/zae2.lst
+tools/zae2.xref
+__pycache__/
+*.pyc
+.DS_Store
