@@ -397,12 +397,12 @@ COMMANDS = """commands:
                                      each crash, what fired, faults before and after,
                                      signs of editing
   scan.py module.bin -rebuild        the forensics report, with crash pulses fitted
-                                     to each record (needs program.bin and ram.bin
+                                     to each record (needs program.bin and eeprom.bin
                                      in the dump folder)
   scan.py module.bin -json           the facts as JSON; with -rebuild also the fit
   scan.py module.bin -serials        read-out with the serial numbers (do not post)
 
-other tools, each with -help where it takes options:
+other tools, each with -help:
   firetask.py      run a made-up crash until the firmware writes its crash record
   crashsim.py      run the crash calculation on made-up pulses
   sweep.py         many pulses, result in sweep.json
@@ -428,7 +428,7 @@ def main(argv=None):
                    help="tell what the module went through: life, crashes, faults, checks")
     p.add_argument("-rebuild", action="store_true",
                    help="the forensics report with crash pulses fitted to each record. Runs your "
-                        "own program.bin and ram.bin from the dump folder; about 20 s per record")
+                        "own program.bin from the dump folder (eeprom.bin too); about 20 s per record")
     args = p.parse_args(argv)
     try:
         with open(args.path, "rb") as fh:
@@ -441,8 +441,12 @@ def main(argv=None):
     fits = []
     if args.rebuild:
         import rebuild
-        for c in facts["crash_records"]:
-            fits.append((c["number"], rebuild.fit(c, data, None if args.json else rebuild.progress_to_stderr)))
+        try:
+            for c in facts["crash_records"]:
+                fits.append((c["number"], rebuild.fit(c, data, None if args.json else rebuild.progress_to_stderr)))
+        except RuntimeError as e:          # only the emulator raises it here
+            from emu11 import stopped
+            stopped(e)
     if args.json:
         if fits:
             facts["rebuild"] = {str(n): r for n, r in fits}

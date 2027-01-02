@@ -8,7 +8,7 @@ import json
 import os
 from multiprocessing import Pool
 from crashsim import run,pulse
-from emu11 import D
+from emu11 import D,load,stopped
 def flat(p,d):
     return lambda t: 0 if t<0 or t>=d else p*min(1,t/10,(d-t)/10)
 def one(a):
@@ -18,8 +18,11 @@ if __name__=='__main__':
     ap.add_argument('-help', '-h', action='help', help='show this help and exit')
     ap.add_argument('-out',default=os.path.join(D,'sweep.json'),help='result file (default: <dump folder>/sweep.json)')
     args=ap.parse_args()
+    load()   # stop here on a missing or short dump: an exit inside a pool worker hangs the pool
     J=[(k,p,d) for k in('sine','flat') for p in range(4,62,2) for d in range(10,160,10)]
-    with Pool() as q: R=q.map(one,J,chunksize=8)
+    try:
+        with Pool() as q: R=q.map(one,J,chunksize=8)
+    except RuntimeError as e: stopped(e)
     with open(args.out,'w') as f: json.dump(R,f)
     for k in('sine','flat'):
         print(k); S=[x for x in R if x[0]==k]

@@ -246,3 +246,13 @@ def tell(f):
     out += ["", "No acceleration curve and no speed is stored. For a fitted estimate of the "
                 "crash pulse run scan.py with -rebuild."]
     return out
+
+
+if __name__ == "__main__":
+    # a library: run alone, it only shows what it is
+    import argparse
+    p = argparse.ArgumentParser(add_help=False, description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("-help", "-h", action="help", help="show this help and exit")
+    p.parse_args()
+    p.print_help()

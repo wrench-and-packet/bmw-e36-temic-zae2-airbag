@@ -3,12 +3,10 @@
 program on made-up acceleration curves. One call = 1 ms. Input = steps above zero of each sensor
 (1 step = about 1 unit).
 
-It RUNS the program from your own dump (eeprom.bin, program.bin, ram.bin). Nothing is sent to a module.
+It RUNS the program from your own dump (eeprom.bin, program.bin; ram.bin too when run alone). Nothing is sent to a module.
 Dump folder: <repo>/dump, or the folder named in the environment variable ZAE2_DUMP."""
 import math
-from emu11 import CPU, load, read
-
-REF = read('ram.bin')
+from emu11 import CPU, load, read, options, stopped
 
 
 def boot(flags=None, rom=False, image=None):
@@ -66,7 +64,8 @@ def plan(flags, occupied=True, child=0, df=0):
     return dict(driver_tens='L1' if e & 4 else '-', driver_bag=lv(1, 0x10), pass_tens='L1' if e & 8 else '-', pass_bag=lv(2, 0x20), raw=e)
 
 
-if __name__ == '__main__':
+def main():
+    REF = read('ram.bin')                  # compared with the settings cells below
     c = boot(); m = c.m
     print('load B=%d unpack B=%d' % (c.loaded, c.unpack))
     rng = list(range(2, 0x65)) + list(range(0xD3, 0xDA)) + list(range(0x153, 0x172)) + list(range(0x1F0, 0x1F4)) + list(range(0x1F9, 0x1FC))
@@ -84,3 +83,11 @@ if __name__ == '__main__':
         for occ in (1, 0):
             for bn, df in (('unclear', 0), ('both belted', 1 | 4), ('both open', 0)):
                 print(nm, 'occ', occ, bn, plan(fl, occ, df=df))
+
+
+if __name__ == '__main__':
+    options(__doc__)
+    try:
+        main()
+    except RuntimeError as e:
+        stopped(e)

@@ -12,9 +12,10 @@ The fire task gets `per_ms` instructions between two 1 ms interrupts. The real v
 measured: at a 4 MHz bus the interrupt leaves roughly 250 to 500. In that range a stored time
 changes by 1 ms at most.
 
-It RUNS the program from your own dump (eeprom.bin, program.bin, ram.bin). Nothing is sent to a module.
+It RUNS the program from your own dump (eeprom.bin, program.bin). Nothing is sent to a module.
 Dump folder: <repo>/dump, or the folder named in the environment variable ZAE2_DUMP."""
 from crashsim import boot, pulse, W, S
+from emu11 import options, stopped
 
 STUBS = (0xAB62, 0xAB6A)      # output chip transfers
 SLOTS = (0x0DB2, 0x0DC2, 0x0DD2)
@@ -82,7 +83,7 @@ def crash(a1, a2, n=400, safing=lambda t, integral: integral >= 60, occupied=Tru
     return bytes(m[0xD80:0x1000]), facts
 
 
-if __name__ == '__main__':
+def main():
     print('pulse on both sensors: peak counts, ms -> first ms of each flag, the record, the writes')
     for peak, ms in ((70, 80), (50, 80), (30, 80), (25, 100), (20, 120), (-60, 80)):
         ee, f = crash(pulse(peak, ms), pulse(peak, ms))
@@ -96,3 +97,11 @@ if __name__ == '__main__':
     print('\nsafing input active 13 ms after the wake-up')
     ee, f = crash(pulse(50, 80), pulse(50, 80), safing=lambda t, i: t >= 32)
     print('           record: %s  %s' % (f['record'].hex(' '), f['first']))
+
+
+if __name__ == '__main__':
+    options(__doc__)
+    try:
+        main()
+    except RuntimeError as e:
+        stopped(e)

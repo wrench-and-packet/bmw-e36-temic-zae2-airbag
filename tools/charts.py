@@ -8,7 +8,7 @@ import argparse
 import json
 import os
 from crashsim import run,pulse
-from emu11 import D
+from emu11 import D,stopped
 OUT=D
 SWEEP=os.path.join(D,'sweep.json')
 BL,OR,AQ='#257de0','#f47230','#00b894'; INK,SEC,GRID='#191919','#666666','#e6e6e6'
@@ -74,5 +74,7 @@ if __name__=='__main__':
     args=ap.parse_args(); OUT,SWEEP=args.out,args.sweep
     if not os.path.isfile(SWEEP): ap.error('%s not found: run sweep.py first' % SWEEP)
     os.makedirs(OUT,exist_ok=True)
-    for f in curves(): print(f)
+    try:
+        for f in curves(): print(f)
+    except RuntimeError as e: stopped(e)
     cmap()

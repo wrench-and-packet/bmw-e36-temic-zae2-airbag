@@ -6,19 +6,21 @@ Offline helpers for dumps (memory copies) of a module that you have read yoursel
 - Nothing here writes a module or talks to a module.
 - `emu11.py` and `crashsim.py` RUN the program from your own dump. `sweep.py`, `charts.py`, `firetask.py` and `scan.py -rebuild` do it through `crashsim.py`.
 
+Every tool has `-help` and `-h`. A dump file of the wrong size, or a program the emulator cannot run, gives one `error:` line.
+
 You need Python 3 and nothing else. Put your own dump in [`../dump/`](../dump/) first (see its README). The tools work from any folder.
 
 | Tool | Reads | What it does | Usage |
 |---|---|---|---|
 | `scan.py` | `eeprom.bin`, `data/fault-codes.csv` | Decodes an EEPROM dump: identity, coding, redundant copies, checksums, faults, crash records and stop reasons. With `-forensics` it tells what the module went through. With `-rebuild` it also fits crash pulses to each record | `python3 tools/scan.py [eeprom.bin] [-json] [-serials] [-forensics] [-rebuild]` |
 | `forensics.py` | nothing | The text of `-forensics`: life, each crash, faults before and after, signs of editing. Used by `scan.py` | - |
-| `rebuild.py` | `program.bin`, `ram.bin`, and the EEPROM given to `scan.py` | The fit of `-rebuild`: runs the crash calculation on a family of pulses and keeps those that give the stored times. Used by `scan.py` | - |
-| `firetask.py` | `eeprom.bin`, `program.bin`, `ram.bin` | Runs a whole made-up crash, fire task included, until the program has written its crash record into the emulated EEPROM | `python3 tools/firetask.py` |
+| `rebuild.py` | `program.bin`, `eeprom.bin`, and the EEPROM given to `scan.py` | The fit of `-rebuild`: runs the crash calculation on a family of pulses and keeps those that give the stored times. Used by `scan.py` | - |
+| `firetask.py` | `eeprom.bin`, `program.bin` | Runs a whole made-up crash, fire task included, until the program has written its crash record into the emulated EEPROM | `python3 tools/firetask.py` |
 | `make_sample.py` | nothing | Builds a made-up EEPROM image, [`sample-output.txt`](sample-output.txt) and [`sample-forensics.txt`](sample-forensics.txt) | `python3 tools/make_sample.py` |
 | `emu11.py` | `eeprom.bin`, `program.bin`, `ram.bin` | Small 68HC11 CPU emulator (no timers, interrupts or serial). Run alone, it checks itself against your RAM | `python3 tools/emu11.py` |
-| `crashsim.py` | `eeprom.bin`, `program.bin`, `ram.bin` | Runs the module's crash calculation on made-up acceleration curves | `python3 tools/crashsim.py` |
-| `sweep.py` | `eeprom.bin`, `program.bin`, `ram.bin` | Runs many made-up pulses and stores the result in `sweep.json` | `python3 tools/sweep.py` |
-| `charts.py` | the same, and `sweep.json` | Draws `crash-curves.svg` and `crash-map.svg` into the dump folder | `python3 tools/charts.py [-out DIR]` |
+| `crashsim.py` | `eeprom.bin`, `program.bin`; `ram.bin` when run alone | Runs the module's crash calculation on made-up acceleration curves | `python3 tools/crashsim.py` |
+| `sweep.py` | `eeprom.bin`, `program.bin` | Runs many made-up pulses and stores the result in `sweep.json` | `python3 tools/sweep.py [-out FILE]` |
+| `charts.py` | the same, and `sweep.json` | Draws `crash-curves.svg` and `crash-map.svg` into the dump folder | `python3 tools/charts.py [-out DIR] [-sweep FILE]` |
 
 ## Forensics of a used module
 
@@ -39,7 +41,7 @@ python3 tools/scan.py other-module.bin -forensics -rebuild
 | Cleared fault memory, edited records | Records out of order, fired airbags with no open-circuit fault, fault C2 with no cause | An estimate |
 | Deceleration and speed change (`-rebuild`) | Fitted pulses | An estimate with a wide range. See `rebuild.py` |
 
-`-rebuild` needs `program.bin` and `ram.bin` of a module with the same software (38) in the dump folder. It uses the crash settings and the calibration of the EEPROM under test. It takes about 20 s per record.
+`-rebuild` needs `program.bin` (and an `eeprom.bin`) of a module with the same software (38) in the dump folder. It uses the crash settings and the calibration of the EEPROM under test. It takes about 20 s per record.
 
 [`sample-forensics.txt`](sample-forensics.txt) is the report for the made-up image of `make_sample.py`.
 

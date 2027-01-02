@@ -16,7 +16,7 @@ direction, divide by 0.707: 0.51 or 0.72 g. Simulated barrier pulses of 100 ms r
 airbag level at 12, 16, 17 or 24 km/h for these four cases. Published fire limits are near
 20 to 30 km/h, so the band 0.51 to 0.72 g per count is the likely one. That is an estimate.
 
-It RUNS the program from your own dump (program.bin, ram.bin; eeprom.bin must be there too).
+It RUNS the program from your own dump (program.bin; eeprom.bin must be there too).
 Use it through scan.py:  python3 tools/scan.py other-eeprom.bin -rebuild"""
 import math
 import sys
@@ -136,3 +136,13 @@ def render(number, r):
 
 def progress_to_stderr(ms):
     sys.stderr.write("  fitting pulses of %d ms ...\n" % ms); sys.stderr.flush()
+
+
+if __name__ == "__main__":
+    # a library: run alone, it only shows what it is
+    import argparse
+    p = argparse.ArgumentParser(add_help=False, description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("-help", "-h", action="help", help="show this help and exit")
+    p.parse_args()
+    p.print_help()

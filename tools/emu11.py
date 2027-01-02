@@ -5,19 +5,39 @@ with optional read hooks. An unknown opcode raises an error.
 
 It RUNS the program from your own dump. Nothing here writes a module or talks to one.
 Dump folder: <repo>/dump, or the folder named in the environment variable ZAE2_DUMP."""
+import argparse
 import os
 import sys
 D = os.path.join(os.environ.get('ZAE2_DUMP') or os.path.join(
     os.path.dirname(os.path.dirname(os.path.realpath(__file__))), 'dump'), '')
 
 
+SIZES = {'eeprom.bin': 640, 'program.bin': 24576, 'ram.bin': 768}   # 0D80-0FFF, A000-FFFF, 0000-02FF
+
+
 def read(n):
-    """one file of the dump folder, or a clear error"""
+    """one file of the dump folder, with the right size, or a clear error"""
     try:
         with open(D + n, 'rb') as f:
-            return f.read()
+            b = f.read()
     except OSError as e:
         sys.exit('error: cannot read %s: %s\nPut your own dump in dump/ or set ZAE2_DUMP.' % (D + n, e.strerror))
+    if len(b) != SIZES[n]:
+        sys.exit('error: %s is %d bytes, it must be exactly %d' % (D + n, len(b), SIZES[n]))
+    return b
+
+
+def options(doc, argv=None):
+    """-help and -h for a tool that takes no other option; anything else is an error"""
+    p = argparse.ArgumentParser(add_help=False, description=doc,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('-help', '-h', action='help', help='show this help and exit')
+    p.parse_args(argv)
+
+
+def stopped(e):
+    """the emulator raised RuntimeError: one line instead of a traceback"""
+    sys.exit('error: the emulator stopped (%s). Is program.bin a good dump of software 38?' % e)
 
 
 def load(ram=False):
@@ -238,11 +258,9 @@ class CPU:
             s.w2(ea, s.nz16(v)); s.V = 0; return
 
 
-if __name__ == '__main__':
-    import json
-    m = load(); c = CPU(m)
+def main():
+    m = load(); ref = read('ram.bin'); c = CPU(m)
     n = c.call(0xBE38); print('ROM check BE38: result B =', c.b, '(0 = good)', n, 'instructions')
-    ref = read('ram.bin')
     c = CPU(load()); c.m[0x12F] = 0xFF
     c.hook[0xE4] = lambda: 0x40  # no timer here: fake the tick that D612 waits for
     c.call(0xD600); print('D600 load settings: B =', c.b)
@@ -253,3 +271,11 @@ if __name__ == '__main__':
     diff = [(hex(i), c.m[i], ref[i]) for i in range(2, 0x64) if c.m[i] != ref[i]]
     print('RAM 0002-0063 different from the saved RAM:', diff)
     print('derived 01F0-01FC', c.m[0x1F0:0x1FD].hex(), ref[0x1F0:0x1FD].hex())
+
+
+if __name__ == '__main__':
+    options(__doc__)
+    try:
+        main()
+    except RuntimeError as e:
+        stopped(e)

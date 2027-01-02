@@ -74,6 +74,60 @@ class ScanSample(unittest.TestCase):
             self.assertEqual(f.read(), make_sample.sample_text(make_sample.build()))
 
 
+def run_tool(name, *args, dump=None):
+    """a tool with its own dump folder: empty, or the files in dump (name -> length)"""
+    with tempfile.TemporaryDirectory() as d:
+        for n, size in (dump or {}).items():
+            with open(os.path.join(d, n), "wb") as f:
+                f.write(bytes(size))
+        return subprocess.run([sys.executable, os.path.join(HERE, name)] + list(args), cwd=d,
+                              env=dict(os.environ, ZAE2_DUMP=d), capture_output=True, text=True, timeout=60)
+
+
+GOOD_SIZES = {"eeprom.bin": 640, "program.bin": 24576, "ram.bin": 768}
+
+
+class CommandLine(unittest.TestCase):
+    def test_help_needs_no_dump(self):
+        tools = sorted(n for n in os.listdir(HERE) if n.endswith(".py") and n != "test_tools.py")
+        self.assertIn("emu11.py", tools)
+        for name in tools:
+            for opt in ("-help", "-h"):
+                with self.subTest(tool=name, option=opt):
+                    r = run_tool(name, opt)
+                    self.assertEqual((r.returncode, r.stderr), (0, ""))
+                    self.assertIn("usage:", r.stdout)
+
+    def test_wrong_size_dump(self):
+        for tool, bad in (("emu11.py", "program.bin"), ("emu11.py", "ram.bin"), ("crashsim.py", "eeprom.bin"),
+                          ("crashsim.py", "ram.bin"), ("firetask.py", "program.bin"),
+                          ("sweep.py", "program.bin"), ("charts.py", "program.bin")):
+            for size in (GOOD_SIZES[bad] - 1, GOOD_SIZES[bad] + 1):
+                with self.subTest(tool=tool, file=bad, size=size):
+                    dump = dict(GOOD_SIZES, **{bad: size})
+                    if tool == "charts.py":
+                        dump["sweep.json"] = 0
+                    r = run_tool(tool, dump=dump)
+                    self.assertEqual(r.returncode, 1)
+                    self.assertEqual(len(r.stderr.splitlines()), 1, r.stderr)
+                    self.assertIn("error:", r.stderr)
+                    self.assertIn("%s is %d bytes, it must be exactly %d" % (bad, size, GOOD_SIZES[bad]), r.stderr)
+
+    def test_emulator_stop_is_one_line(self):
+        # right sizes, all zero bytes: not a program
+        with tempfile.TemporaryDirectory() as d:
+            image = os.path.join(d, "records.bin")
+            with open(image, "wb") as f:
+                f.write(with_records("hard"))
+            runs = [run_tool(t, dump=GOOD_SIZES) for t in ("emu11.py", "crashsim.py", "firetask.py")]
+            runs.append(run_tool("scan.py", image, "-rebuild", dump=GOOD_SIZES))
+        for r in runs:
+            with self.subTest(args=r.args[1:]):
+                self.assertEqual(r.returncode, 1)
+                self.assertNotIn("Traceback", r.stderr)
+                self.assertIn("error: the emulator stopped", r.stderr)
+
+
 class ForensicsSample(unittest.TestCase):
     def test_sample_report_is_current(self):
         with open(os.path.join(HERE, "sample-forensics.txt"), encoding="ascii") as f:
