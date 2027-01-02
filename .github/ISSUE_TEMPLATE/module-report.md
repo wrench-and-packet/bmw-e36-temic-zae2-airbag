@@ -20,7 +20,7 @@ labels: module-report
 
 ## Output of `scan.py`
 
-Paste the default output of `python3 tools/scan.py`. It is safe to post. Do not use `--serials`.
+Paste the default output of `python3 tools/scan.py`. It is safe to post. Do not use `-serials`.
 
 ```
 paste here
