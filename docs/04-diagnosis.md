@@ -6,6 +6,7 @@ The airbag module of the BMW Z3 answers a diagnosis tool (tester) on the K-line 
 > The module fires airbags and belt tensioners.
 > - Never send a write command (`07`, `09`, `0F`, `81`) to a module.
 > - The module has an **undocumented factory/programming mode** on the diagnosis line. It needs no login and no unlock. One diagnosis command stops crash monitoring, so the module will not fire the airbags in a crash; the full mode can rewrite protected memory and run code on the module. **Do not try to enter it, and do not send a module unknown commands or raw text**, above all one fitted in a car. The exact commands are left out of this copy on purpose.
+> - **There are two command channels on the one wire.** Besides the normal DS2 **hex** commands on this page, the module also reads **plain ASCII text** — a completely different command set that belongs to the mode above. The two could hardly be more different, so stray text, a tool left in a terminal mode, or bytes meant for another unit can trip the text channel by accident, with no normal reply to warn you. See [Two command channels on one wire](#two-command-channels-on-one-wire).
 
 Addresses and command numbers are hexadecimal. "Certain" means read from the code. "Likely" means inferred. `A7.2` is bit 2 of RAM byte `00A7`.
 
@@ -57,6 +58,14 @@ The firmware holds its diagnosis times as constants at `F4B4`. The calculated va
 | Other ends of a login | `9F`, a reset, or a crash trigger | Certain |
 | Wrong address, length or check byte | Silence | Certain |
 | Valid frame, unknown command | Answer with status `FF` | Certain |
+
+## Two command channels on one wire
+
+Everything else on this page is **DS2**: binary frames made of an address byte, a length, a hex command number, data, and an XOR check (see [In short](#in-short)). The one K-line also carries a **second, completely separate channel: plain ASCII text**. It belongs to the undocumented factory/programming mode in the caution at the top of the page, and it needs no login and no unlock.
+
+The two could hardly be more different — hex frames addressed to the module versus typed text — and that is the trap. A tool left in a terminal or text mode, a stray line of characters, or bytes meant for another unit on the shared wire can be read as text commands instead of DS2. You get no normal DS2 reply, and you cannot tell from the outside what the module did with them.
+
+So keep the rule narrow: send a module only the DS2 read commands listed below, and **never raw text, typed characters, or unknown bytes** — above all a module fitted in a car. The text words, and the one hex command that reaches the mode, are left out of this documentation on purpose.
 
 ## A worked example
 

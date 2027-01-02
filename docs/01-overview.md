@@ -6,6 +6,7 @@ The airbag module of the BMW Z3 is a Temic `ZAE2` with a Motorola 68HC11KA4 MCU 
 > The module fires airbags and belt tensioners.
 > - Never send a write command (`07`, `09`, `0F`, `81`) to a module.
 > - The module has an **undocumented factory/programming mode** on the diagnosis line. It needs no login and no unlock. One diagnosis command stops crash monitoring, so the module will not fire the airbags in a crash; the full mode can rewrite protected memory and run code on the module. **Do not try to enter it, and do not send a module unknown commands or raw text**, above all one fitted in a car. The exact commands are left out of this copy on purpose.
+> - **There are two command channels on the one wire.** Besides the normal DS2 **hex** commands, the module also reads **plain ASCII text** — a completely different command set that belongs to the mode above. The two could hardly be more different, so stray text, a tool left in a terminal mode, or bytes meant for another unit can trip the text channel by accident, with no normal reply to warn you. See [Diagnosis](04-diagnosis.md#two-command-channels-on-one-wire).
 
 | Item | Value |
 |---|---|
