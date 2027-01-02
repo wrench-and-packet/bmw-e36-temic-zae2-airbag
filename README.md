@@ -1,8 +1,8 @@
 # BMW E36 / Z3 Temic ZAE2 airbag module: firmware and diagnosis reference
 
 A technical reference for the **Temic ZAE2** airbag control module, BMW part
-`65.77-8374798`, software 38: the module of the early BMW Z3 and of the E36 without
-side airbags. It describes the firmware (the program in the module), the EEPROM
+`65.77-8374798`, software 38: the module of the early BMW Z3, without side airbags
+([which cars](#which-cars)). It describes the firmware (the program in the module), the EEPROM
 (the memory that keeps the coding, the faults and the crash records) and the DS2
 diagnosis protocol on the K-line (the single diagnosis wire).
 
@@ -34,6 +34,28 @@ disassembly listing. [NOTICE.md](NOTICE.md) says exactly what is here and what i
 > - A cleared fault memory or a cleared crash record does not make a module good.
 >
 > Everything here is at your own risk. A competent technician finishes work on a safety system.
+
+## Quick start
+
+You need Python 3 and nothing else. Try the read-out on a made-up image first:
+
+```
+python3 tools/make_sample.py
+python3 tools/scan.py dump/sample-eeprom.bin
+```
+
+Then read your own module. Copy its EEPROM (640 bytes, `0D80`-`0FFF`) to
+`dump/eeprom.bin` and run:
+
+```
+python3 tools/scan.py dump/eeprom.bin
+```
+
+To read it you need a K-line adapter on a laptop (on this car a USB adapter). The K-line
+is the single diagnosis wire, pin 20 (TXD) of the round 20-pin diagnosis socket. The module
+has no RXD wire, so it needs no ADS interface. The EDIABAS jobs are `SG_LOGIN`, then
+`SPEICHER_LESEN`: [Reading the memory](docs/04-diagnosis.md#reading-the-memory) has the
+steps. This repository holds no tool that reads a module.
 
 ## What you can look up
 
@@ -78,7 +100,7 @@ module and put in [`dump/`](dump/). They hold no BMW code and no data.
 | `emu11.py` | A small 68HC11 emulator. It runs routines of your own firmware dump |
 | `crashsim.py` | Runs the crash calculation of your firmware dump on synthetic acceleration pulses |
 | `firetask.py` | Runs a whole synthetic crash on your firmware dump, fire task included, until the firmware has written its crash record |
-| `sweep.py`, `charts.py` | Draw the two charts in `figures/` again |
+| `sweep.py`, `charts.py` | Draw the two charts again from your own dump. They write into `dump/`; `charts.py -out figures` replaces the committed ones |
 | `make_sample.py` | Builds a synthetic EEPROM image, to try `scan.py` without a module. [Sample output](tools/sample-output.txt) |
 
 No tool reads, writes or commands a module. [tools/README.md](tools/README.md) has the details.
@@ -91,6 +113,9 @@ differently keyed socket. They are another system, and these pages do not cover 
 
 All facts come from **one module** in a European Z3 of model year 1998. "This car" in
 the text is that car.
+
+For the E36: the module reports BMW's series code `04` (E36), and a parts seller lists the
+same part number for the E36. No module from an E36 saloon, coupe or touring was checked (TBC).
 
 ## Help wanted
 
