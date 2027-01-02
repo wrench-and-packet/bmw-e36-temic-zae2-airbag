@@ -14,7 +14,7 @@ You need Python 3 and nothing else. Put your own dump in [`../dump/`](../dump/) 
 | `forensics.py` | nothing | The text of `-forensics`: life, each crash, faults before and after, signs of editing. Used by `scan.py` | - |
 | `rebuild.py` | `program.bin`, `ram.bin`, and the EEPROM given to `scan.py` | The fit of `-rebuild`: runs the crash calculation on a family of pulses and keeps those that give the stored times. Used by `scan.py` | - |
 | `firetask.py` | `eeprom.bin`, `program.bin`, `ram.bin` | Runs a whole made-up crash, fire task included, until the program has written its crash record into the emulated EEPROM | `python3 tools/firetask.py` |
-| `make_sample.py` | nothing | Builds a made-up EEPROM image and [`sample-output.txt`](sample-output.txt) | `python3 tools/make_sample.py` |
+| `make_sample.py` | nothing | Builds a made-up EEPROM image, [`sample-output.txt`](sample-output.txt) and [`sample-forensics.txt`](sample-forensics.txt) | `python3 tools/make_sample.py` |
 | `emu11.py` | `eeprom.bin`, `program.bin`, `ram.bin` | Small 68HC11 CPU emulator (no timers, interrupts or serial). Run alone, it checks itself against your RAM | `python3 tools/emu11.py` |
 | `crashsim.py` | `eeprom.bin`, `program.bin`, `ram.bin` | Runs the module's crash calculation on made-up acceleration curves | `python3 tools/crashsim.py` |
 | `sweep.py` | `eeprom.bin`, `program.bin`, `ram.bin` | Runs many made-up pulses and stores the result in `sweep.json` | `python3 tools/sweep.py` |
@@ -41,6 +41,8 @@ python3 tools/scan.py other-module.bin -forensics -rebuild
 
 `-rebuild` needs `program.bin` and `ram.bin` of a module with the same software (38) in the dump folder. It uses the crash settings and the calibration of the EEPROM under test. It takes about 20 s per record.
 
+[`sample-forensics.txt`](sample-forensics.txt) is the report for the made-up image of `make_sample.py`.
+
 No record of a real crash has been read yet. The byte meanings are checked against records that the module's own program wrote in the emulator (`firetask.py`).
 
 ## What is safe to post
@@ -62,6 +64,6 @@ No dump is needed. From the repository root:
 python3 -m unittest discover -s tools
 ```
 
-After a change to the output of `scan.py`, run `make_sample.py` again. A test compares `sample-output.txt`.
+After a change to the output of `scan.py` or `forensics.py`, run `make_sample.py` again. Tests compare `sample-output.txt` and `sample-forensics.txt`.
 
 There is no disassembler here.

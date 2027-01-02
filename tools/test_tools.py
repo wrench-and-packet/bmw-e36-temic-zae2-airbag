@@ -68,6 +68,12 @@ class ScanSample(unittest.TestCase):
             self.assertEqual(f.read(), make_sample.sample_text(make_sample.build()))
 
 
+class ForensicsSample(unittest.TestCase):
+    def test_sample_report_is_current(self):
+        with open(os.path.join(HERE, "sample-forensics.txt"), encoding="ascii") as f:
+            self.assertEqual(f.read(), make_sample.forensics_text(make_sample.build()))
+
+
 class FaultCodes(unittest.TestCase):
     def test_codes_unique(self):
         with open(scan.CODES_CSV, newline="", encoding="utf-8") as f:

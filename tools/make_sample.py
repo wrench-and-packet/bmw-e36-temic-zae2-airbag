@@ -5,7 +5,8 @@ No byte comes from a real module's memory, except the public identity fields
 (part 8374798, software 38). Use it to try scan.py without a dump. It is not for
 any module: never write it to one.
 
-Writes dump/sample-eeprom.bin (git-ignored) and tools/sample-output.txt.
+Writes dump/sample-eeprom.bin (git-ignored), tools/sample-output.txt and
+tools/sample-forensics.txt (the report of scan.py -forensics).
 """
 import argparse
 import os
@@ -73,6 +74,11 @@ def sample_text(data):
     return scan.render(scan.analyse(data, scan.load_fault_codes())) + "\n"
 
 
+def forensics_text(data):
+    import forensics
+    return "\n".join(forensics.tell(scan.analyse(data, scan.load_fault_codes()))) + "\n"
+
+
 def main():
     p = argparse.ArgumentParser(add_help=False, description="Build a made-up EEPROM image and its scan output.")
     p.add_argument("-help", "-h", action="help", help="show this help and exit")
@@ -80,6 +86,8 @@ def main():
                    help="where to write the image")
     p.add_argument("-text", default=os.path.join(HERE, "sample-output.txt"),
                    help="where to write the scan output")
+    p.add_argument("-report", default=os.path.join(HERE, "sample-forensics.txt"),
+                   help="where to write the forensics report")
     args = p.parse_args()
     data = build()
     os.makedirs(os.path.dirname(os.path.abspath(args.image)), exist_ok=True)
@@ -87,7 +95,9 @@ def main():
         f.write(data)
     with open(args.text, "w", encoding="ascii", newline="\n") as f:
         f.write(sample_text(data))
-    print("wrote %s and %s" % (args.image, args.text))
+    with open(args.report, "w", encoding="ascii", newline="\n") as f:
+        f.write(forensics_text(data))
+    print("wrote %s, %s and %s" % (args.image, args.text, args.report))
 
 
 if __name__ == "__main__":

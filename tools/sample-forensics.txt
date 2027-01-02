@@ -1,0 +1,35 @@
+THE MODULE
+BMW 8374798, software 38, built week 01 / year 99, coded on 01.01.99.
+Coded for: driver airbag, driver tensioner, passenger tensioner, passenger airbag. Airbag level: ECE (level 3). Seat mat: yes.
+
+ITS LIFE
+41 d 16 h with the ignition on. The counter is saved at power-off and every 24 d 6 h 32 min 32 s.
+
+CRASHES
+1 of 3 record places are used.
+
+Crash 1, at 20 d 20 h of operation. The module had supply for 20 d 20 h after it (counter now 41 d 16 h).
+  The time from ignition-on to the crash cannot be told: the save at the last power-off replaced the value from the start of that trip.
+  Kind: frontal type. Highest level reached: 3.
+  Timing from the wake-up of the firmware (integral 125): level 1 after 12 ms, level 2 after 20 ms, level 3 after 25 ms.
+  Stored times can be 1 ms late and wrap at 256 ms.
+  Severity (estimate): moderate build-up.
+  Input 1006.6 (likely the mechanical safing sensor) was active 5 ms after the fire task started.
+  Driver tensioner: commanded at level 1. The pulse is 6 ms and is not measured.
+  Passenger tensioner: commanded at level 1. The pulse is 6 ms and is not measured.
+  Driver airbag: full pulse (6 ms with input 1006.6 active). Fired.
+  Passenger airbag: full pulse (6 ms with input 1006.6 active). Fired.
+  Passenger seat: occupied.
+
+FAULTS
+Faults in order of first appearance (time = time of operation):
+  8 d 8 h  [16] Circuit 1 driver tensioner: resistance low, x3, gone at 8 d 9 h - 12 d 12 h before crash 1, gone before it
+  37 d 12 h  [3C] Seat mat: no communication, x1, present - 16 d 16 h after crash 1
+  Crash 1 fired the driver airbag and the module ran on, but no open-circuit fault [15] follows. The fault memory was cleared after the crash (likely, as part of a repair).
+  Crash 1 fired the passenger airbag and the module ran on, but no open-circuit fault [1B] follows. The fault memory was cleared after the crash (likely, as part of a repair).
+  A fault time holds 3 bytes of the counter, so it is sure only within 194 d 4 h 20 min 16 s of now.
+
+CHECKS
+Stop reasons without a date: 1 ms task ran too long.
+
+No acceleration curve and no speed is stored. For a fitted estimate of the crash pulse run scan.py with -rebuild.

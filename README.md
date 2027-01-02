@@ -74,7 +74,7 @@ module and put in [`dump/`](dump/). They hold no BMW code and no data.
 | Tool | What it does |
 |---|---|
 | `scan.py` | Decodes an EEPROM dump: identity, coding, redundant copies, checksums, faults, crash records, stop reasons |
-| `scan.py -forensics` | Tells what a used module went through: operating time, each crash, what fired, faults before and after, signs of editing. `-rebuild` adds crash pulses fitted to each record (an estimate) |
+| `scan.py -forensics` | Tells what a used module went through: operating time, each crash, what fired, faults before and after, signs of editing. `-rebuild` adds crash pulses fitted to each record (an estimate). [Sample report](tools/sample-forensics.txt) |
 | `emu11.py` | A small 68HC11 emulator. It runs routines of your own firmware dump |
 | `crashsim.py` | Runs the crash calculation of your firmware dump on synthetic acceleration pulses |
 | `firetask.py` | Runs a whole synthetic crash on your firmware dump, fire task included, until the firmware has written its crash record |
