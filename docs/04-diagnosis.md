@@ -10,6 +10,8 @@ The airbag module of the BMW Z3 answers a diagnosis tool (tester) on the K-line 
 
 Addresses and command numbers are hexadecimal. "Certain" means read from the code. "Likely" means inferred. `A7.2` is bit 2 of RAM byte `00A7`.
 
+On this page: [In short](#in-short) | [The line](#the-line) | [Two command channels on one wire](#two-command-channels-on-one-wire) | [A worked example](#a-worked-example) | [Commands](#commands) | [Frame layouts](#frame-layouts) | [Decoding the answers](#decoding-the-answers) | [Reading the memory](#reading-the-memory) | [Compared with INPA](#compared-with-inpa) | [Status bytes](#status-bytes) | [Fault codes](#fault-codes) | [Troubleshooting](#troubleshooting)
+
 ## In short
 
 | Item | Value |
@@ -446,15 +448,6 @@ INPA uses the script `AIRBAG.IPO`, and EDIABAS uses `ZAE2.PRG`. Neither uses a c
 - The EDIABAS job `STATUS_LESEN` also returns low supply voltage and child seat, which the INPA screen does not show.
 - Codes below `64` have a text. Codes from `64` up all read "internal control unit fault".
 
-Command `0B` returns 16 bytes. Byte 15 is the live state:
-
-| Bit | Meaning | RAM |
-|---|---|---|
-| 0 | Driver belt buckled | `DF.0` |
-| 1 | Passenger belt buckled | `DF.2` |
-| 6 | Passenger seat occupied | `CF.0` |
-| 7 | Child seat | `CF.1` |
-
 ## Status bytes
 
 Command `0B` (`STATUS_LESEN`) returns 16 data bytes in a frame of 20 bytes (length byte `14`). In bytes 0 to 14 a bit of 1 means good, and a bit of 0 means that a test reports the fault now. The status does not show the fault memory. Byte 15 is the live state. The names come from `ZAE2.PRG`, and the firmware agrees with them.
@@ -469,7 +462,7 @@ Command `0B` (`STATUS_LESEN`) returns 16 data bytes in a frame of 20 bytes (leng
 | 12 | Seat occupancy mat (SBE) | `01` short, `02` open, `04` no communication, `08` short to ground, `10` short to battery, `20` analog leak, `40` analog short, `80` not plausible |
 | 13 | Child seat | `01` faulty, `04` no communication, `08` short to ground, `10` short to battery, `20` not plausible |
 | 14 | SRS warning lamp, supply, child seat analog | `01`, `02`, `04` child seat analog, `08` lamp short to battery, `10` lamp open or short to ground, `20` supply too low |
-| 15 | Live state, 1 = yes | `01` driver belt buckled, `02` passenger belt buckled, `40` passenger seat occupied, `80` child seat |
+| 15 | Live state, 1 = yes | `01` driver belt buckled (RAM `DF.0`), `02` passenger belt buckled (`DF.2`), `40` passenger seat occupied (`CF.0`), `80` child seat (`CF.1`) |
 
 Without coded buckle switches the two belt bits always read 0.
 

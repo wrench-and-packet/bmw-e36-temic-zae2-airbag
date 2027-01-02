@@ -379,7 +379,7 @@ A module from a breaker often comes from a crashed car. `scan.py -forensics` tel
 | Job | Command | Needs |
 |---|---|---|
 | Forensics report | `python3 tools/scan.py other-module.bin -forensics` | The 640-byte EEPROM of that module |
-| Report with fitted pulses | `python3 tools/scan.py other-module.bin -rebuild` | Also `program.bin` and `ram.bin` of a module with software 38 in the dump folder. About 20 s per record |
+| Report with fitted pulses | `python3 tools/scan.py other-module.bin -rebuild` | Also `program.bin` (and an `eeprom.bin`) of a module with software 38 in the dump folder. About 20 s per record |
 | Make a test record | `python3 tools/firetask.py` | The three memory files. The firmware writes a crash record into the emulated EEPROM |
 
 | Part of the report | Source | Level |

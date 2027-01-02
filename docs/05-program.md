@@ -5,7 +5,7 @@ The airbag module of the BMW Z3 runs 24 KB of firmware (the program in the modul
 | Item | Value |
 |---|---|
 | Firmware version | `ZAE2 v3.8`, software 38 |
-| Firmware image | `airbag-8374798-20270101-174841.program.bin`, `A000`-`FFFF`, SHA-256 `a36cf9464406...` |
+| Firmware image | `A000`-`FFFF`, SHA-256 `a36cf9464406...` |
 | Is the image good | Yes. The start-up check of the module, run on the image, gives the stored value `396F` |
 | Clock | 4 MHz bus, 1 timer count = 1 microsecond, main tick 1 ms |
 | K-line (the single diagnosis wire) | 9600 baud, 8 data bits, even parity |

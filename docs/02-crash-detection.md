@@ -4,6 +4,8 @@ The airbag module of the BMW Z3 reads two accelerometers (sensors that measure a
 
 Addresses and command numbers are hexadecimal. "Certain" means read from the code. "Likely" means inferred. `A7.2` is bit 2 of RAM byte `00A7`.
 
+On this page: [In short](#in-short) | [Crash curves](#crash-curves) | [The calculation](#the-calculation) | [Crash settings](#crash-settings) | [Accelerometers](#accelerometers) | [Troubleshooting](#troubleshooting)
+
 ## In short
 
 ```mermaid

@@ -4,6 +4,8 @@ The airbag module of the BMW Z3 keeps its crash parameter set (the values that t
 
 Addresses and command numbers are hexadecimal. "Certain" means read from the code. "Likely" means inferred. `A7.2` is bit 2 of RAM byte `00A7`.
 
+On this page: [In short](#in-short) | [Loading and checks](#loading-and-checks) | [Equipment flags](#equipment-flags) | [Which level fires which circuit](#which-level-fires-which-circuit) | [Seat mat signal](#seat-mat-signal) | [Belt buckle switches](#belt-buckle-switches) | [Job mask](#job-mask) | [Calibration](#calibration) | [EEPROM map](#eeprom-map) | [Troubleshooting](#troubleshooting)
+
 ## In short
 
 | Block | Holds | Value in this car | Detail |
