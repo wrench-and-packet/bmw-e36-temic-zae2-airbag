@@ -388,10 +388,36 @@ def render(f):
     return "\n".join(out)
 
 
+COMMANDS = """commands:
+  scan.py -help                      this help
+  scan.py                            read-out of dump/eeprom.bin
+  scan.py module.bin                 read-out: identity, coding, checksums, faults,
+                                     crash records, stop reasons
+  scan.py module.bin -forensics      what the module went through: operating time,
+                                     each crash, what fired, faults before and after,
+                                     signs of editing
+  scan.py module.bin -rebuild        the forensics report, with crash pulses fitted
+                                     to each record (needs program.bin and ram.bin
+                                     in the dump folder)
+  scan.py module.bin -json           the facts as JSON; with -rebuild also the fit
+  scan.py module.bin -serials        read-out with the serial numbers (do not post)
+
+other tools, each with -help where it takes options:
+  firetask.py      run a made-up crash until the firmware writes its crash record
+  crashsim.py      run the crash calculation on made-up pulses
+  sweep.py         many pulses, result in sweep.json
+  charts.py        draw the two crash figures
+  make_sample.py   build a made-up EEPROM image and the two sample texts
+  emu11.py         check the emulator against your RAM dump
+"""
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(add_help=False,
-        description="Read a ZAE2 airbag EEPROM dump and print it in plain words. "
-                    "Read-only and offline. The chassis number is never printed.")
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        description="Read a ZAE2 airbag EEPROM dump and print it in plain words.\n"
+                    "Read-only and offline. The chassis number is never printed.",
+        epilog=COMMANDS)
     p.add_argument("-help", "-h", action="help", help="show this help and exit")
     p.add_argument("path", nargs="?", default=DEFAULT_DUMP,
                    help="640-byte EEPROM image, 0D80-0FFF (default: <repo>/dump/eeprom.bin)")
@@ -408,7 +434,7 @@ def main(argv=None):
         with open(args.path, "rb") as fh:
             data = fh.read(SIZE + 1)
     except OSError as e:
-        sys.exit("error: cannot read %s: %s" % (args.path, e.strerror))
+        sys.exit("error: cannot read %s: %s\nFor the commands: scan.py -help" % (args.path, e.strerror))
     if len(data) != SIZE:
         sys.exit("error: the dump must be exactly %d bytes (0D80-0FFF)" % SIZE)
     facts = analyse(data, load_fault_codes(), serials=args.serials)

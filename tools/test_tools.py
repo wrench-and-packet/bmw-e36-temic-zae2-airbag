@@ -44,6 +44,12 @@ class ScanSample(unittest.TestCase):
         self.assertEqual([x["job"] for x in f["job_mask"]["jobs_off"]], ["13"])
         self.assertNotIn("serials", f)
 
+    def test_help_lists_the_commands(self):
+        out = subprocess.run([sys.executable, SCAN, "-help"], check=True, capture_output=True, text=True).stdout
+        for word in ("commands:", "-forensics", "-rebuild", "-json", "-serials", "firetask.py"):
+            self.assertIn(word, out)
+        self.assertNotIn("--", out)
+
     def test_private_fields(self):
         data = bytearray(make_sample.build())
         data[0x0FF3 - scan.BASE:0x0FF3 - scan.BASE + 7] = b"QQ77777"
