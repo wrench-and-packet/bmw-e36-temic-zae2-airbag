@@ -35,19 +35,19 @@ Accelerometers
   gain  : #1 1.00   #2 1.00  (128 = 1.00)
   zero  : #1 80     #2 80
 
-Operating time  : 3600000 s = 1000 hours
+Operating time  : 41 d 16 h
 
 Fault memory (10 places)
   [16] Circuit 1 driver tensioner: resistance low  x3  gone
-       first seen at 200.0 h, gone at 201.0 h
+       first seen at 8 d 8 h, gone at 8 d 9 h
        class 01, lamp: on when stored, until the memory is cleared
   [3C] Seat mat: no communication  x1  PRESENT now
-       first seen at 900.0 h
+       first seen at 37 d 12 h
        class 01, lamp: on when stored, until the memory is cleared
 
 Crash records (3 places)
   record 1
-    at operating time : 500.0 h (1800000 s)
+    at operating time : 20 d 20 h
     fire plan 3C      : driver tensioner (level 1), passenger tensioner (level 1), driver airbag (level 3), passenger airbag (level 3)
     to level 1        : 12 ms
     to level 2        : 20 ms

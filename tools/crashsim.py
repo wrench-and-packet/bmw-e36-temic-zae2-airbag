@@ -11,8 +11,10 @@ from emu11 import CPU, load, read
 REF = read('ram.bin')
 
 
-def boot(flags=None, rom=False):
+def boot(flags=None, rom=False, image=None):
+    """image: another module's 640-byte EEPROM to use in place of dump/eeprom.bin"""
     m = load()
+    if image is not None: m[0xD80:0x1000] = image
     if flags:
         for i, v in enumerate(flags): m[0xE51 + i] = m[0xE54 + i] = v
     if rom:                       # one wrong byte in copy 1: the built-in crash set is used

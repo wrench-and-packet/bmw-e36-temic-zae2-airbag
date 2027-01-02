@@ -6,7 +6,7 @@ READ-ONLY and offline. It opens one dump file (and data/fault-codes.csv) and pri
 It never writes, and it never talks to a module.
 
 The chassis number is never printed. Accelerometer serial numbers and the lot code
-are printed only with --serials, so the default output is safe to post.
+are printed only with -serials, so the default output is safe to post.
 
 Byte meanings: docs/03-settings-memory.md. Fault codes: docs/04-diagnosis.md.
 """
@@ -15,6 +15,8 @@ import csv
 import json
 import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))   # forensics.py, rebuild.py
 
 ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 DEFAULT_DUMP = os.path.join(ROOT, "dump", "eeprom.bin")
@@ -86,6 +88,15 @@ def hours(secs):
     return round(secs / 3600, 1)
 
 
+def span(secs):
+    """A time in seconds as days, hours, minutes and seconds, from the largest unit that is
+    not zero: 12455974 -> '144 d 3 h 59 min 34 s', 95 -> '1 min 35 s'."""
+    secs = int(round(abs(secs)))
+    parts = [(secs // 86400, "d"), (secs // 3600 % 24, "h"), (secs // 60 % 60, "min"), (secs % 60, "s")]
+    txt = " ".join("%d %s" % (v, u) for v, u in parts if v)
+    return txt or "0 s"
+
+
 def decode_crash_record(number, rec):
     complete = rec[14] == 0xAA
     out = {
@@ -104,7 +115,7 @@ def decode_crash_record(number, rec):
         "ms_to_level_1": rec[4], "ms_to_level_2": rec[5], "ms_to_level_3": rec[6],
         "rear_impact": rec[7] == 0xAA,
         "side_bag_left": rec[8] == 0xAA, "side_bag_right": rec[9] == 0xAA,
-        "ms_to_input_1006_6": rec[10],
+        "ms_to_input_1006_6": rec[10], "input_1006_6_never": rec[10] == 0xFF,
         "ms_current_driver_airbag": rec[11], "ms_current_passenger_airbag": rec[12],
         "flags_byte": "%02X" % rec[13],
         "flags": [text for bit, text in CRASH_FLAGS if rec[13] & bit],
@@ -209,7 +220,7 @@ def analyse(data, codes, serials=False):
             if t > now + 2 ** 21 and t >= 2 ** 24:
                 t -= 2 ** 24
             v = t
-        return hours(v)
+        return v
 
     faults = []
     for i in range(10):
@@ -226,8 +237,10 @@ def analyse(data, codes, serials=False):
         present = e[5:8] == b"\xff\xff\xff"
         faults.append({"place": i + 1, "code": "%02X" % e[0], "text": text,
                        "count": e[1], "present": present,
-                       "first_seen_hours": full_time(e[2:5]),
-                       "gone_hours": None if present else full_time(e[5:8]),
+                       "first_seen_seconds": full_time(e[2:5]),
+                       "first_seen_hours": hours(full_time(e[2:5])),
+                       "gone_seconds": None if present else full_time(e[5:8]),
+                       "gone_hours": None if present else hours(full_time(e[5:8])),
                        "class": cls, "lamp": lamp})
     f["faults"] = faults
 
@@ -323,16 +336,16 @@ def render(f):
 
     t = f["operating_time"]
     out += ["Operating time  : %s" % ("unknown (bad pointer or empty counter)" if t is None else
-                                      "%d s = %d hours" % (t["seconds"], round(t["seconds"] / 3600))),
+                                      span(t["seconds"])),
             ""]
 
     out.append("Fault memory (10 places)")
     for x in f["faults"]:
         out.append("  [%s] %s  x%d  %s" % (x["code"], x["text"], x["count"],
                                            "PRESENT now" if x["present"] else "gone"))
-        out.append("       first seen at %.1f h%s" %
-                   (x["first_seen_hours"],
-                    "" if x["present"] else ", gone at %.1f h" % x["gone_hours"]))
+        out.append("       first seen at %s%s" %
+                   (span(x["first_seen_seconds"]),
+                    "" if x["present"] else ", gone at %s" % span(x["gone_seconds"])))
         out.append("       class %s, lamp: %s" % (x["class"], x["lamp"]))
     if not f["faults"]:
         out.append("  empty - no stored faults")
@@ -341,7 +354,7 @@ def render(f):
     out.append("Crash records (3 places)")
     for c in f["crash_records"]:
         out.append("  record %d" % c["number"])
-        out.append("    at operating time : %.1f h (%d s)" % (c["operating_hours"], c["operating_seconds"]))
+        out.append("    at operating time : %s" % span(c["operating_seconds"]))
         plan = ", ".join("%s (level %d)" % (x["circuit"], x["level"]) for x in c["fires"])
         out.append("    fire plan %s      : %s" % (c["fire_plan"], plan or "no circuit"))
         if c["fire_plan_unknown_bits"] != "00":
@@ -376,14 +389,20 @@ def render(f):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(
+    p = argparse.ArgumentParser(add_help=False,
         description="Read a ZAE2 airbag EEPROM dump and print it in plain words. "
                     "Read-only and offline. The chassis number is never printed.")
+    p.add_argument("-help", "-h", action="help", help="show this help and exit")
     p.add_argument("path", nargs="?", default=DEFAULT_DUMP,
                    help="640-byte EEPROM image, 0D80-0FFF (default: <repo>/dump/eeprom.bin)")
-    p.add_argument("--json", action="store_true", help="print the same facts as JSON")
-    p.add_argument("--serials", action="store_true",
+    p.add_argument("-json", action="store_true", help="print the same facts as JSON")
+    p.add_argument("-serials", action="store_true",
                    help="also print accelerometer serial numbers and lot code (private)")
+    p.add_argument("-forensics", action="store_true",
+                   help="tell what the module went through: life, crashes, faults, checks")
+    p.add_argument("-rebuild", action="store_true",
+                   help="the forensics report with crash pulses fitted to each record. Runs your "
+                        "own program.bin and ram.bin from the dump folder; about 20 s per record")
     args = p.parse_args(argv)
     try:
         with open(args.path, "rb") as fh:
@@ -393,7 +412,28 @@ def main(argv=None):
     if len(data) != SIZE:
         sys.exit("error: the dump must be exactly %d bytes (0D80-0FFF)" % SIZE)
     facts = analyse(data, load_fault_codes(), serials=args.serials)
-    print(json.dumps(facts, indent=2) if args.json else render(facts))
+    fits = []
+    if args.rebuild:
+        import rebuild
+        for c in facts["crash_records"]:
+            fits.append((c["number"], rebuild.fit(c, data, None if args.json else rebuild.progress_to_stderr)))
+    if args.json:
+        if fits:
+            facts["rebuild"] = {str(n): r for n, r in fits}
+        print(json.dumps(facts, indent=2))
+    elif args.forensics or args.rebuild:
+        import forensics
+        lines = forensics.tell(facts)
+        if fits:
+            import rebuild
+            lines = lines[:-1] + ["REBUILD (an estimate: see tools/rebuild.py for the limits)"]
+            for n, r in fits:
+                lines += rebuild.render(n, r) + [""]
+        elif args.rebuild:
+            lines = lines[:-1] + ["REBUILD", "No crash record to fit."]
+        print("\n".join(lines))
+    else:
+        print(render(facts))
 
 
 if __name__ == "__main__":

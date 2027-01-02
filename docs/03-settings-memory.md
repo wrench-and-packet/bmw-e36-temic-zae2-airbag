@@ -231,18 +231,47 @@ Coding blocks 1-12 are reached through the table at `F60B` (address, length); re
 |---|---|---|
 | 0 | fire plan 00E1 (which level fires which circuit). Bits: 04 driver tensioner and 08 passenger tensioner at level 1, 01 driver bag and 02 passenger bag at level 2, 10 driver bag and 20 passenger bag at level 3. This car gives 3C with an occupied seat | ED12 |
 | 1-3 | operating counter / 2 (2 s steps) | ED19-ED65 |
-| 4 | ms from start of the fire routine to level 1 (tensioner) | EB65 |
-| 5 | ms to level 2 | EB7A |
+| 4 | ms from the start of the fire task to level 1 (tensioner). The task starts at the wake-up flag `A7.7` (integral 125). Stored value = flag time minus wake-up time, or 1 ms more | EB65 |
+| 5 | ms to level 2. Stored also when no circuit fires at level 2 (ece coding) | EB7A |
 | 6 | ms to level 3 (high) | EB8F |
 | 7 | AA = rear impact seen | EBA4 |
 | 8 / 9 | AA = side bag left / right (dead here) | EBB6 EBC8 |
-| 10 | ms until input 1006.6 was active | EE32 |
-| 11 / 12 | ms of current time, driver bag / passenger bag | EC89 EC90 |
+| 10 | ms until input 1006.6 was active. 00 = active when the task started. FF = never active (the byte is preset to FF at E8AE) | EE32 |
+| 11 / 12 | Pulse count of the driver bag / passenger bag: the ms in which the output was on and input 1006.6 was active (`00F6`, `00F7`). The output ends at 6, so 06 = full pulse. It is a count, not a measured current | EA49-EA5F EC89 EC90 |
 | 13 | flags, where .0 to .3 are the error bits for fault C2: .0/.1 driver/passenger bag had under 2 ms; .2/.3 1006.6 open when that bag was started; .4 long supply dropout (likely); .5 passenger seat occupied (CF.0); .7 output chip read-back error | EC53-EC7E E970 E99D EBDC |
 | 14 | AA = record complete | EC98 |
 | 15 | 01 = second end mark | E832-E855 |
 
 Bytes 0-3 are written at once when a level is reached, 4-14 at the end. Times hold only the low byte. A start without a level (A7.7 only) writes nothing. No acceleration curve is stored. Diagnosis can erase the records only before the lock is set (C70F, C725).
+
+The firmware writes a record in three steps. A record that stops after a step shows when the supply was lost.
+
+| Step | Bytes | When | A record that ends here means |
+|---|---|---|---|
+| 1 | 0-3 (`ED6A`) | 1 to 2 ms after the first level (front) or the rear-impact flag | Supply lost during the firing. No times are stored |
+| 2 | 4-14 (`EDCB`) | When the fire task ends: 50 ms after the last output start and the wake-up flag gone. About 60 ms after step 1 for a front crash, about 200 ms for a rear impact | Supply lost in the next 30 ms |
+| 3 | 15 (`E837`) | 30 ms after step 2 (`F411` waits 30 ms) | Complete |
+
+The fire plan in byte 0 is what would fire, not what did. A rear impact stores the plan too, and fires nothing. What fired follows from the level times and the pulse counts.
+
+#### Records written by the firmware in the emulator
+
+No record of a real crash has been read. The firmware itself wrote these records: the emulator ran the 1 ms calculation `AEBA` together with the fire task `E79F` on made-up pulses (tool `firetask.py`). The pulse is half sine-squared and equal on both accelerometers. Bytes 1-3 are the counter.
+
+| Pulse | Flags in the calculation, ms | Record |
+|---|---|---|
+| Peak 50 counts, 80 ms | Wake-up 19, level 1 at 20, levels 2 and 3 at 21 | `3C .. .. .. 02 02 02 00 00 00 00 06 06 20 AA 01` |
+| Peak 25, 100 ms | Wake-up 34, level 1 at 36, level 2 at 37, level 3 at 42 | `3C .. .. .. 03 03 08 00 00 00 00 06 06 20 AA 01` |
+| Peak 20, 120 ms | Wake-up 49, level 1 at 53, level 2 at 55, no level 3 | `3C .. .. .. 05 06 00 00 00 00 00 00 00 20 AA 01` |
+| Peak -60, 80 ms (rear) | Wake-up and rear flag at 48 | `3C .. .. .. 00 00 00 AA 00 00 FF 00 00 20 AA 01` |
+| Peak 50, 80 ms, input 1006.6 never active | As the first row | `3C .. .. .. 02 02 02 00 00 00 FF 00 00 2F AA 01` |
+| Peak 50, 80 ms, input 1006.6 active 13 ms after the wake-up | As the first row | `3C .. .. .. 02 02 02 00 00 00 0D 06 06 2C AA 01` |
+
+| Limit of this test | Effect |
+|---|---|
+| The output chip is not modelled: its transfer routines `AB62` and `AB6A` return at once | Bit 7 of byte 13 is never set |
+| The fire task gets 350 instructions per ms. The real share is not measured: about 250 to 500 at a 4 MHz bus | A stored time changes by 1 ms at most |
+| Input 1006.6 is a made-up function of the integral | Byte 10 and the pulse counts show the logic, not the real sensor |
 
 ### Fault entry
 

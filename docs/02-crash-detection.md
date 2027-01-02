@@ -497,6 +497,27 @@ The possible parts give this scale. It is an estimate until the part is read fro
 
 The thresholds are not speeds of the car. The firmware adds bias values, ignores small values and measures at an angle to the driving direction.
 
+A second estimate of the scale comes from the fire limit. In the emulator the smallest half sine-squared pulse of 100 ms that reaches level 3 has a peak of 18.4 counts and an area of 922 count-ms per channel. The table turns that into a speed change of the car. Published limits for front airbags are near 20 to 30 km/h against a fixed barrier (25 km/h in two owner's manuals for the USA; not a BMW value).
+
+| Scale of the part | Sensor axis | 1 count along the car | Speed change at the level 3 limit | Fit |
+|---|---|---|---|---|
+| 55 mV/g | Along the car | 0.36 g | 12 km/h | Too low: a parking bump would fire |
+| 38 mV/g | Along the car | 0.51 g | 17 km/h | Possible |
+| 55 mV/g | 45 degrees | 0.51 g | 16 km/h | Possible |
+| 38 mV/g | 45 degrees | 0.72 g | 24 km/h | Nearest |
+
+So 0.51 to 0.72 g per count along the car is the likely band, and 0.36 g is unlikely. It is an estimate: the real pulse of a car has another shape. The tool `scan.py -rebuild` uses this band.
+
+| Pulse length | Smallest peak for level 1 / 2 / 3, counts | Area at level 3, count-ms |
+|---|---|---|
+| 60 ms | 16.0 / 16.3 / 17.2 | 516 |
+| 80 ms | 16.7 / 17.2 / 17.8 | 713 |
+| 100 ms | 17.8 / 18.0 / 18.4 | 922 |
+| 120 ms | 18.6 / 19.1 / 19.5 | 1171 |
+| 150 ms | 19.2 / 19.8 / 23.4 | 1753 |
+
+The limit is nearly a peak value (16 to 20 counts), not a fixed speed change.
+
 ### The board of the later module
 
 No photo of an open `ZAE2` was found. A [photo of the later Temic module `MRSZ3`](https://www.ecufile.net/ecu-file-description/TEMIC-MRSZ3-BMW-E36-Z3-65.77-6908896-EEPROM/20722/), BMW 6908896, listed for the E36 and Z3, shows its board. It is another module, so the table is only a clue for this one.

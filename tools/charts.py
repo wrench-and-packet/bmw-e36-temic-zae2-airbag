@@ -67,9 +67,10 @@ def cmap():
     o.append(f'<text transform="translate(28,{Y0+10.5*ch}) rotate(-90)" font-size="13" fill="{SEC}" text-anchor="middle">Peak on each sensor, units</text></svg>')
     open(os.path.join(OUT,'crash-map.svg'),'w',encoding='utf-8',newline='\n').write('\n'.join(o))
 if __name__=='__main__':
-    ap=argparse.ArgumentParser(description='Draw the two crash figures from your own dump.')
-    ap.add_argument('--out',default=OUT,help='folder for the two SVG files (default: dump folder)')
-    ap.add_argument('--sweep',default=SWEEP,help='result file of sweep.py (default: <dump folder>/sweep.json)')
+    ap=argparse.ArgumentParser(add_help=False, description='Draw the two crash figures from your own dump.')
+    ap.add_argument('-help', '-h', action='help', help='show this help and exit')
+    ap.add_argument('-out',default=OUT,help='folder for the two SVG files (default: dump folder)')
+    ap.add_argument('-sweep',default=SWEEP,help='result file of sweep.py (default: <dump folder>/sweep.json)')
     args=ap.parse_args(); OUT,SWEEP=args.out,args.sweep
     if not os.path.isfile(SWEEP): ap.error('%s not found: run sweep.py first' % SWEEP)
     os.makedirs(OUT,exist_ok=True)

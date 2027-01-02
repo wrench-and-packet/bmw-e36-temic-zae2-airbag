@@ -372,6 +372,31 @@ Seen from the front, with the metal lid on top. The facts come from seller photo
 | Cause and date of the old stop in the self-test. See [A stop during the start](05-program.md#a-stop-during-the-start) | It cannot be read from the memory |
 | `0F0A` = `03`, byte 1 of the crash set, the unnamed flag bits | Compare with another unit |
 
+## Forensics of a used module
+
+A module from a breaker often comes from a crashed car. `scan.py -forensics` tells what its EEPROM shows, and `-rebuild` fits crash pulses to each record. Both read a dump file only.
+
+| Job | Command | Needs |
+|---|---|---|
+| Forensics report | `python3 tools/scan.py other-module.bin -forensics` | The 640-byte EEPROM of that module |
+| Report with fitted pulses | `python3 tools/scan.py other-module.bin -rebuild` | Also `program.bin` and `ram.bin` of a module with software 38 in the dump folder. About 20 s per record |
+| Make a test record | `python3 tools/firetask.py` | The three memory files. The firmware writes a crash record into the emulated EEPROM |
+
+| Part of the report | Source | Level |
+|---|---|---|
+| Time of operation, time with supply after each crash | Operating counter, bytes 1-3 of the record | Certain |
+| Time from ignition-on to the crash | Crash time minus the saved counter, only when the saved counter is older than the crash | Likely. The firmware saves the counter when the supply is low for 20 ms (`A5C9`, `CFB3`). With no save after the crash, the saved value is the end of the trip before. After a save the value is lost: the record holds total operating time, not time since ignition-on |
+| Kind of crash, highest level, what was commanded | Bytes 0 and 4-7 | Certain |
+| Whether each airbag got its pulse | Bytes 10-13 | Certain for the count; that input 1006.6 carries the igniter current is likely |
+| Supply lost in the crash | A record without byte 14 or byte 15 | Certain for the write order |
+| Faults before and after the crash | Fault memory | Certain within 4660 h |
+| Cleared fault memory, edited records | Records out of order, fired airbags with no open-circuit fault, fault `C2` with no cause | Estimate |
+| Deceleration and speed change | Fitted pulses, scale 0.51 to 0.72 g per count | Estimate with a wide range |
+
+The module stores nothing after the firing point. The speed lost up to that point is the firm part of the fit; the speed of the whole crash stays open at the top. Test on the own-car dump with a record that the firmware wrote for a 25-count, 100 ms pulse: the fit gives a peak of 18 to 41 counts over all lengths (23.5 to 29 at 100 ms) and 6 to 13 km/h lost at level 3.
+
+Bench reading of a bought module: without igniters on its outputs the firmware stores open-circuit faults in about 2.5 s (estimate from the fault counters: +16 per 500 ms, stored at 80). They add to its fault memory. Read with loads of about 2 to 3 ohm on the four outputs, or accept the new faults and note the time.
+
 ## Upkeep
 
 The facts come from one module. After a change of the module, read `IDENT` and the coding, and compare them with the table at the top. Another software number means other firmware, and then the addresses on these pages do not apply.

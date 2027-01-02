@@ -14,8 +14,9 @@ def flat(p,d):
 def one(a):
     k,p,d=a; g=(pulse if k=='sine' else flat)(p,d); r,f,c=run(g,g,d+40,settle=20); return k,p,d,f
 if __name__=='__main__':
-    ap=argparse.ArgumentParser(description='Sweep made-up pulses through the crash calculation of your own dump.')
-    ap.add_argument('--out',default=os.path.join(D,'sweep.json'),help='result file (default: <dump folder>/sweep.json)')
+    ap=argparse.ArgumentParser(add_help=False, description='Sweep made-up pulses through the crash calculation of your own dump.')
+    ap.add_argument('-help', '-h', action='help', help='show this help and exit')
+    ap.add_argument('-out',default=os.path.join(D,'sweep.json'),help='result file (default: <dump folder>/sweep.json)')
     args=ap.parse_args()
     J=[(k,p,d) for k in('sine','flat') for p in range(4,62,2) for d in range(10,160,10)]
     with Pool() as q: R=q.map(one,J,chunksize=8)

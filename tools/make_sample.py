@@ -74,10 +74,11 @@ def sample_text(data):
 
 
 def main():
-    p = argparse.ArgumentParser(description="Build a made-up EEPROM image and its scan output.")
-    p.add_argument("--image", default=os.path.join(scan.ROOT, "dump", "sample-eeprom.bin"),
+    p = argparse.ArgumentParser(add_help=False, description="Build a made-up EEPROM image and its scan output.")
+    p.add_argument("-help", "-h", action="help", help="show this help and exit")
+    p.add_argument("-image", default=os.path.join(scan.ROOT, "dump", "sample-eeprom.bin"),
                    help="where to write the image")
-    p.add_argument("--text", default=os.path.join(HERE, "sample-output.txt"),
+    p.add_argument("-text", default=os.path.join(HERE, "sample-output.txt"),
                    help="where to write the scan output")
     args = p.parse_args()
     data = build()
